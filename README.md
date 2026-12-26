@@ -1,8 +1,8 @@
 # MTA Subway Congestion Forecasting
 
-A machine learning pipeline that predicts NYC subway station congestion 2 hours in advance across all 428 stations in the system. Trained on 2023 post-Covid ridership data, validated on 2024, and evaluated on genuinely unseen 2025-2026 data.
+Station-level ridership classification and a separate 90-day planning demo. The historical classifier targets high ridership two hours ahead. The planner uses historical patterns.
 
-**Final result: AUC 0.9520 on 3.2M rows of unseen future data across 428 stations.**
+**Evaluation under review.** Historical metrics below predate the station-ID migration. See [data integrity notes](DATA.md) before running ingestion or interpreting scores.
 
 ---
 
@@ -43,9 +43,9 @@ NYC subway congestion is difficult to anticipate. Commuters have no reliable way
 ## Data
 
 - **Source:** MTA Subway Hourly Ridership via NYC Open Data (SODA API)
-- **Historical dataset:** 2020-2024, ~120M rows
+- **Historical dataset:** 2020–2024 available, default backfill covers 2023–2024
 - **Current dataset:** 2025+, updated incrementally
-- **Coverage:** 428 station complexes across all 5 NYC boroughs
+- **Coverage:** 428 distinct complex IDs across subway, tram and Staten Island Railway records
 - **Granularity:** Hourly turnstile entries per station per payment method
 
 ---
@@ -68,9 +68,9 @@ XGBoost Global Model
 Evaluation + Forecast Tool
 ```
 
-**Storage:** Hive-partitioned Parquet files enable DuckDB partition pruning — queries only scan relevant files rather than the full dataset. The watermark system reduces incremental update data transfer by ~70% by only fetching records newer than the last ingested timestamp.
+**Storage:** DuckDB reads Hive-partitioned monthly Parquet files. Ingestion validates and replaces complete months. See [refresh policy](DATA.md).
 
-**Processing:** Month-by-month pipeline bounds memory usage for the full 120M row dataset on standard hardware.
+**Processing:** Ingestion works one month at a time. Training currently concatenates monthly feature frames.
 
 ---
 
