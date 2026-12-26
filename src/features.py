@@ -34,7 +34,7 @@ def add_time_features(df: pd.DataFrame) -> pd.DataFrame:
     
     return df
 
-def add_lag_features(df: pd.DataFrame, station_col: str = 'station_complex') -> pd.DataFrame:
+def add_lag_features(df: pd.DataFrame, station_col: str = 'station_complex_id') -> pd.DataFrame:
     """
     Add lag and rolling window features for each station independently.
     Must be sorted by station and timestamp before calling.
@@ -69,7 +69,7 @@ def drop_nulls(df: pd.DataFrame) -> pd.DataFrame:
     return df.dropna(subset=feature_cols).reset_index(drop=True)
 
 def add_congestion_label(df: pd.DataFrame, threshold: float = 0.8,
-                          horizon: int = 2, station_col: str = 'station_complex',
+                          horizon: int = 2, station_col: str = 'station_complex_id',
                           precomputed_thresholds: dict = None) -> pd.DataFrame:
     """
     Add a binary congestion label for N hours ahead.
@@ -80,13 +80,15 @@ def add_congestion_label(df: pd.DataFrame, threshold: float = 0.8,
     """
     df = df.copy()
 
-    if precomputed_thresholds:
+    if precomputed_thresholds is not None:
         df['congestion_threshold'] = df[station_col].map(precomputed_thresholds)
     else:
         df['congestion_threshold'] = df.groupby(station_col)['ridership'].transform(
             lambda x: x.quantile(threshold)
         )
 
+    if df['congestion_threshold'].isna().any():
+        raise ValueError("Missing congestion thresholds for station IDs")
     df['future_ridership'] = df.groupby(station_col)['ridership'].shift(-horizon)
     df['is_congested'] = (df['future_ridership'] >= df['congestion_threshold']).astype(int)
     df = df.drop(columns=['congestion_threshold', 'future_ridership'])
@@ -96,7 +98,7 @@ def add_congestion_label(df: pd.DataFrame, threshold: float = 0.8,
 
 
 def compute_congestion_thresholds(df: pd.DataFrame, threshold: float = 0.8,
-                                   station_col: str = 'station_complex') -> dict:
+                                   station_col: str = 'station_complex_id') -> dict:
     """
     Compute per-station congestion thresholds from a DataFrame.
     Should be called on training data only, then passed to add_congestion_label

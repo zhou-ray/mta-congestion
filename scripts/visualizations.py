@@ -9,8 +9,12 @@ from src.station_features import build_station_features, merge_station_features
 from src.model import load_model, load_thresholds, prepare_features, FEATURE_COLS
 from src.features import add_congestion_label, compute_congestion_thresholds
 
-OUTPUT_PATH = os.path.join(os.path.dirname(__file__), 'visualizations')
+OUTPUT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'visualizations')
 os.makedirs(OUTPUT_PATH, exist_ok=True)
+
+def display_names():
+    return build_station_features().set_index('station_complex_id')['station_complex'].to_dict()
+
 
 DAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -43,7 +47,7 @@ def load_2025_eval_data():
         gc.collect()
 
     full_df = pd.concat(all_dfs, ignore_index=True)
-    full_df = full_df.sort_values(['station_complex', 'transit_timestamp']).reset_index(drop=True)
+    full_df = full_df.sort_values(['station_complex_id', 'transit_timestamp']).reset_index(drop=True)
     full_df = add_congestion_label(full_df, horizon=2, precomputed_thresholds=thresholds)
 
     X, y = prepare_features(full_df)
@@ -51,7 +55,7 @@ def load_2025_eval_data():
     full_df['predicted'] = model.predict(X)
     full_df['actual'] = y.values
 
-    print(f"  Loaded {len(full_df):,} rows across {full_df['station_complex'].nunique()} stations")
+    print(f"  Loaded {len(full_df):,} rows across {full_df['station_complex_id'].nunique()} stations")
     return full_df
 
 def load_2024_data():
@@ -75,7 +79,7 @@ def load_2024_data():
         all_dfs.append(df)
 
     full_df = pd.concat(all_dfs, ignore_index=True)
-    full_df = full_df.sort_values(['station_complex', 'transit_timestamp']).reset_index(drop=True)
+    full_df = full_df.sort_values(['station_complex_id', 'transit_timestamp']).reset_index(drop=True)
 
     thresholds = load_thresholds()
     full_df = add_congestion_label(full_df, horizon=2, precomputed_thresholds=thresholds)
@@ -139,8 +143,8 @@ def plot_drift_chart(df: pd.DataFrame):
     df_2023 = add_congestion_label(df_2023, horizon=2, precomputed_thresholds=thresholds)
 
     # Compute drift
-    rate_2023 = df_2023.groupby('station_complex')['is_congested'].mean()
-    rate_2024 = df.groupby('station_complex')['is_congested'].mean()
+    rate_2023 = df_2023.groupby('station_complex_id')['is_congested'].mean()
+    rate_2024 = df.groupby('station_complex_id')['is_congested'].mean()
     drift = (rate_2024 - rate_2023).dropna().sort_values()
 
     # Split into recovering and declining
@@ -153,7 +157,7 @@ def plot_drift_chart(df: pd.DataFrame):
     fig, ax = plt.subplots(figsize=(12, 10))
     bars = ax.barh(range(len(plot_drift)), plot_drift.values, color=colors)
     ax.set_yticks(range(len(plot_drift)))
-    ax.set_yticklabels(plot_drift.index, fontsize=8)
+    ax.set_yticklabels(plot_drift.index.map(display_names()), fontsize=8)
     ax.axvline(x=0, color='black', linewidth=0.8)
     ax.set_xlabel('Change in Congestion Rate (2023 → 2024)', fontsize=11)
     ax.set_title('Post-Covid Ridership Recovery: Top 20 Gaining and Declining Stations', fontsize=13, pad=15)
@@ -330,13 +334,13 @@ def export_station_map_data(df: pd.DataFrame):
     conn = get_connection()
     coords = conn.execute("""
         SELECT 
-            station_complex,
+            station_complex_id,
             AVG(latitude) as lat,
             AVG(longitude) as lon
         FROM ridership
         WHERE year IN (2023, 2024)
         AND latitude IS NOT NULL
-        GROUP BY station_complex
+        GROUP BY station_complex_id
     """).df()
 
     # Load 2023 data for drift
@@ -358,14 +362,14 @@ def export_station_map_data(df: pd.DataFrame):
     thresholds = load_thresholds()
     df_2023 = add_congestion_label(df_2023, horizon=2, precomputed_thresholds=thresholds)
 
-    rate_2023 = df_2023.groupby('station_complex')['is_congested'].mean()
-    rate_2024 = df_eval.groupby('station_complex')['is_congested'].mean()
+    rate_2023 = df_2023.groupby('station_complex_id')['is_congested'].mean()
+    rate_2024 = df_eval.groupby('station_complex_id')['is_congested'].mean()
     drift = (rate_2024 - rate_2023).dropna()
 
     # Per station AUC
     station_aucs = {}
-    for station in df_eval['station_complex'].unique():
-        subset = df_eval[df_eval['station_complex'] == station]
+    for station in df_eval['station_complex_id'].unique():
+        subset = df_eval[df_eval['station_complex_id'] == station]
         if subset['actual'].nunique() < 2:
             continue
         try:
@@ -375,7 +379,7 @@ def export_station_map_data(df: pd.DataFrame):
             pass
 
     # Build final records
-    station_meta = df_eval.groupby('station_complex').agg(
+    station_meta = df_eval.groupby('station_complex_id').agg(
         borough=('borough_manhattan', lambda x: None),  # placeholder
         congestion_rate=('actual', 'mean'),
         num_lines=('num_lines', 'first'),
@@ -388,17 +392,18 @@ def export_station_map_data(df: pd.DataFrame):
         for b in ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island']:
             col = 'borough_' + b.lower().replace(' ', '_')
             if col in row and row[col] == 1:
-                borough_map[row['station_complex']] = b
+                borough_map[row['station_complex_id']] = b
                 break
 
+    names = display_names()
     records = []
     for _, row in station_meta.iterrows():
-        station = row['station_complex']
-        coord_row = coords[coords['station_complex'] == station]
+        station = row['station_complex_id']
+        coord_row = coords[coords['station_complex_id'] == station]
         if coord_row.empty:
             continue
         records.append({
-            'name': station,
+            'name': names[station],
             'lat': round(float(coord_row['lat'].values[0]), 5),
             'lon': round(float(coord_row['lon'].values[0]), 5),
             'congestion_rate': round(float(row['congestion_rate']), 4),
@@ -432,7 +437,7 @@ def export_animation_data():
     print("  Computing 24-hour weekday average...")
     hourly_avg = conn.execute("""
         SELECT
-            station_complex,
+            station_complex_id,
             HOUR(transit_timestamp) as hour,
             AVG(ridership) as avg_ridership,
             AVG(latitude) as lat,
@@ -441,8 +446,8 @@ def export_animation_data():
         WHERE year = 2025
         AND DAYOFWEEK(transit_timestamp) BETWEEN 2 AND 6
         AND latitude IS NOT NULL
-        GROUP BY station_complex, hour
-        ORDER BY station_complex, hour
+        GROUP BY station_complex_id, hour
+        ORDER BY station_complex_id, hour
     """).df()
 
     print(f"  Hourly avg rows: {len(hourly_avg)}")
@@ -453,9 +458,10 @@ def export_animation_data():
     print(f"  95th percentile max ridership: {system_max:.1f}")
     
     # Build daily data with system-wide normalization
+    names = display_names()
     daily_data = {}
     for _, row in hourly_avg.iterrows():
-        s = row['station_complex']
+        s = names[row['station_complex_id']]
         if s not in daily_data:
             daily_data[s] = {
                 'lat': round(float(row['lat']), 5),
@@ -474,7 +480,7 @@ def export_animation_data():
     print("  Fetching representative week Oct 6-12 2025...")
     week_raw = conn.execute("""
         SELECT
-            station_complex,
+            station_complex_id,
             transit_timestamp,
             SUM(ridership) as ridership,
             AVG(latitude) as lat,
@@ -483,8 +489,8 @@ def export_animation_data():
         WHERE transit_timestamp >= '2025-10-06'
         AND transit_timestamp < '2025-10-13'
         AND latitude IS NOT NULL
-        GROUP BY station_complex, transit_timestamp
-        ORDER BY transit_timestamp, station_complex
+        GROUP BY station_complex_id, transit_timestamp
+        ORDER BY transit_timestamp, station_complex_id
     """).df()
 
     print(f"  Week raw rows: {len(week_raw)}")
@@ -493,7 +499,7 @@ def export_animation_data():
     week_out = {}
     for _, row in week_raw.iterrows():
         ts = str(row['transit_timestamp'])
-        s = row['station_complex']
+        s = names[row['station_complex_id']]
         normalized = round(min(1.0, float(row['ridership']) / system_max), 4) if system_max > 0 else 0
         if ts not in week_out:
             week_out[ts] = {}
@@ -520,7 +526,7 @@ def export_animation_data():
     station_meta = {}
     all_lines = set()
     for _, row in station_df.iterrows():
-        s = row['station_complex']
+        s = names[row['station_complex_id']]
         borough = 'Unknown'
         for b in ['manhattan', 'brooklyn', 'queens', 'bronx', 'staten_island']:
             if row.get('borough_' + b, 0) == 1:
@@ -556,7 +562,7 @@ def plot_predicted_vs_actual_by_hour(df: pd.DataFrame):
 
     # Normalize ridership per station first
     df = df.copy()
-    df['ridership_norm'] = df.groupby('station_complex')['ridership'].transform(
+    df['ridership_norm'] = df.groupby('station_complex_id')['ridership'].transform(
         lambda x: (x - x.min()) / (x.max() - x.min() + 1e-6)
     )
 

@@ -32,7 +32,7 @@ def build_training_data(start: str, end: str, sample_stations: list = None) -> t
         df = get_hourly_ridership(start=month_start_str, end=month_end_str)
 
         if sample_stations:
-            df = df[df['station_complex'].isin(sample_stations)]
+            df = df[df['station_complex_id'].isin(sample_stations)]
 
         if df.empty:
             continue
@@ -48,7 +48,7 @@ def build_training_data(start: str, end: str, sample_stations: list = None) -> t
 
     print("Concatenating all months...")
     full_df = pd.concat(all_dfs, ignore_index=True)
-    full_df = full_df.sort_values(['station_complex', 'transit_timestamp']).reset_index(drop=True)
+    full_df = full_df.sort_values(['station_complex_id', 'transit_timestamp']).reset_index(drop=True)
 
     return full_df, station_df
 
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     )
 
     print(f"\nFull dataset shape: {df.shape}")
-    print(f"Stations: {df['station_complex'].nunique()}")
+    print(f"Stations: {df['station_complex_id'].nunique()}")
     print(f"Date range: {df['transit_timestamp'].min()} to {df['transit_timestamp'].max()}")
 
     # Temporal split — 2023 train, 2024 validate
@@ -89,8 +89,8 @@ if __name__ == "__main__":
 
     # Drift analysis
     print("\nThreshold drift analysis:")
-    train_congestion = train_df.groupby('station_complex')['is_congested'].mean()
-    test_congestion = test_df.groupby('station_complex')['is_congested'].mean()
+    train_congestion = train_df.groupby('station_complex_id')['is_congested'].mean()
+    test_congestion = test_df.groupby('station_complex_id')['is_congested'].mean()
     drift = pd.DataFrame({
         'train_rate': train_congestion,
         'test_rate': test_congestion

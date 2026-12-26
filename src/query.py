@@ -17,33 +17,33 @@ def get_connection() -> duckdb.DuckDBPyConnection:
     """)
     return conn
 
-def get_hourly_ridership(station: str = None, start: str = None, end: str = None) -> pd.DataFrame:
+def get_hourly_ridership(station_id: str = None, start: str = None, end: str = None) -> pd.DataFrame:
     """
     Get hourly ridership, optionally filtered by station and date range.
     Returns a DataFrame with transit_timestamp and ridership.
     """
     conn = get_connection()
 
-    filters = []
-    if station:
-        filters.append(f"station_complex = '{station}'")
-    if start:
-        filters.append(f"transit_timestamp >= '{start}'")
-    if end:
-        filters.append(f"transit_timestamp < '{end}'")
+    filters, params = [], []
+    for condition, value in [("station_complex_id = ?", station_id),
+                             ("transit_timestamp >= ?", start),
+                             ("transit_timestamp < ?", end)]:
+        if value is not None:
+            filters.append(condition)
+            params.append(value)
 
     where = f"WHERE {' AND '.join(filters)}" if filters else ""
 
     return conn.execute(f"""
         SELECT 
             transit_timestamp,
-            station_complex,
+            station_complex_id,
             SUM(ridership) as ridership
         FROM ridership
         {where}
-        GROUP BY transit_timestamp, station_complex
+        GROUP BY transit_timestamp, station_complex_id
         ORDER BY transit_timestamp ASC
-    """).df()
+    """, params).df()
 
 
 def get_busiest_stations(start: str = None, end: str = None, limit: int = 10) -> pd.DataFrame:
@@ -60,12 +60,12 @@ def get_busiest_stations(start: str = None, end: str = None, limit: int = 10) ->
 
     return conn.execute(f"""
         SELECT 
-            station_complex,
+            station_complex_id, arg_max(station_complex, transit_timestamp) AS station_complex,
             borough,
             SUM(ridership) as total_ridership
         FROM ridership
         {where}
-        GROUP BY station_complex, borough
+        GROUP BY station_complex_id, borough
         ORDER BY total_ridership DESC
         LIMIT {limit}
     """).df()

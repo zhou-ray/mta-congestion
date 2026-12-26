@@ -5,9 +5,8 @@ import json
 import os
 import holidays
 from src.query import get_connection
-from src.station_features import build_station_features, merge_station_features
+from src.station_features import build_station_features
 from src.model import load_model, load_thresholds, FEATURE_COLS
-import re
 
 OUTPUT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'visualizations')
 
@@ -24,37 +23,37 @@ def build_lag_lookup() -> pd.DataFrame:
             for dow, hours in dows.items():
                 for hour, avg in hours.items():
                     rows.append({
-                        'station_complex': station,
+                        'station_complex_id': station,
                         'dow': int(dow),
                         'hour': int(hour),
                         'avg_ridership': avg
                     })
         df = pd.DataFrame(rows)
-        print(f"  Lag lookup: {len(df)} rows across {df['station_complex'].nunique()} stations")
+        print(f"  Lag lookup: {len(df)} rows across {df['station_complex_id'].nunique()} stations")
         return df
 
     print("Building lag lookup from Parquet...")
     conn = get_connection()
     df = conn.execute("""
         SELECT
-            station_complex,
+            station_complex_id,
             DAYOFWEEK(transit_timestamp) as dow,
             HOUR(transit_timestamp) as hour,
             AVG(hourly_ridership) as avg_ridership
         FROM (
             SELECT
-                station_complex,
+                station_complex_id,
                 transit_timestamp,
                 SUM(ridership) as hourly_ridership
             FROM ridership
             WHERE year = 2023
             AND latitude IS NOT NULL
-            GROUP BY station_complex, transit_timestamp
+            GROUP BY station_complex_id, transit_timestamp
         ) hourly
-        GROUP BY station_complex, DAYOFWEEK(transit_timestamp), HOUR(transit_timestamp)
-        ORDER BY station_complex, dow, hour
+        GROUP BY station_complex_id, DAYOFWEEK(transit_timestamp), HOUR(transit_timestamp)
+        ORDER BY station_complex_id, dow, hour
     """).df()
-    print(f"  Lag lookup: {len(df)} rows across {df['station_complex'].nunique()} stations")
+    print(f"  Lag lookup: {len(df)} rows across {df['station_complex_id'].nunique()} stations")
     return df
 
 
@@ -65,7 +64,7 @@ def build_lag_dict(lag_lookup: pd.DataFrame) -> dict:
     """
     lag_dict = {}
     for _, row in lag_lookup.iterrows():
-        s = row['station_complex']
+        s = row['station_complex_id']
         d = int(row['dow'])
         h = int(row['hour'])
         if s not in lag_dict:
@@ -202,95 +201,6 @@ def build_feature_row_fast(station: str, dt: datetime, lag_dict: dict,
         'borough_staten_island': int(station_row['borough_staten_island']),
     }
 
-def deduplicate_stations(predictions: dict, known_stations: set) -> dict:
-    """
-    Remove duplicate station entries caused by line renaming
-    or inconsistent ordering of line letters in station names.
-    Always prefers the station name that exists in the training data (known_stations).
-    """
-
-    # Manual overrides for stations where line letters changed over time
-    # Key = name to remove, Value = canonical name to keep
-    MANUAL_OVERRIDES = {
-        'Alabama Av (J,Z)':           'Alabama Av (J)',
-        'Queens Plaza (E,F,R)':        'Queens Plaza (E,M,R)',
-        '5 Av/53 St (E,F)':            '5 Av/53 St (E,M)',
-        'Lexington Av/63 St (F,Q)':    'Lexington Av/63 St (M,Q)',
-    }
-
-    # Step 1 — apply manual overrides
-    # If the override target (canonical) is already in predictions, keep it and drop the alias
-    # If only the alias exists, rename it to the canonical
-    after_overrides = {}
-    for station, preds in predictions.items():
-        canonical = MANUAL_OVERRIDES.get(station, station)
-        if canonical == station:
-            # Not an override key — add normally
-            if station not in after_overrides:
-                after_overrides[station] = preds
-        else:
-            # This station is an alias — only add if canonical not already present
-            if canonical not in after_overrides:
-                after_overrides[canonical] = preds
-            # If canonical already exists, discard this alias entry
-
-    # Also make sure any canonical that wasn't in predictions but whose alias was
-    # gets the right predictions
-    for alias, canonical in MANUAL_OVERRIDES.items():
-        if alias in predictions and canonical in predictions:
-            # Both exist — keep canonical, which is already in after_overrides
-            pass
-
-    predictions = after_overrides
-
-    # Step 2 — normalize station names by sorting line letters inside parentheses
-    # This catches cases like (A,C,B,D,1) vs (A,B,C,D,1) — same station, different order
-    def normalize_name(name):
-        def sort_parens(match):
-            lines = sorted([l.strip() for l in match.group(1).split(',')])
-            return '(' + ','.join(lines) + ')'
-        return re.sub(r'\(([^)]+)\)', sort_parens, name)
-
-    # Group stations by normalized name
-    normalized = {}
-    for station in predictions:
-        norm = normalize_name(station)
-        if norm not in normalized:
-            normalized[norm] = []
-        normalized[norm].append(station)
-
-    # Step 3 — for each group, keep the name from known_stations (training data)
-    deduped = {}
-    removed = []
-    for norm, originals in normalized.items():
-        if len(originals) == 1:
-            deduped[originals[0]] = predictions[originals[0]]
-        else:
-            # Prefer the name that exists in training data
-            known = [s for s in originals if s in known_stations]
-            if known:
-                best = known[0]
-            elif len(known) == 0:
-                # None in training data — keep longest name as tiebreaker
-                best = max(originals, key=len)
-            else:
-                best = known[0]
-            deduped[best] = predictions[best]
-            removed.extend([s for s in originals if s != best])
-
-    if removed:
-        print(f"  Removed {len(removed)} duplicates: {removed}")
-
-    # Verify all kept stations are the known ones where possible
-    for norm, originals in normalized.items():
-        if len(originals) > 1:
-            kept = [s for s in originals if s in deduped]
-            known = [s for s in originals if s in known_stations]
-            if known and kept and kept[0] not in known_stations:
-                print(f"  WARNING: kept {kept[0]} but training data has {known[0]}")
-
-    return deduped
-   
 def run_forecast(days_ahead: int = 90):
     print(f"Running forecast for next {days_ahead} days...")
 
@@ -301,12 +211,6 @@ def run_forecast(days_ahead: int = 90):
     print("  Building fast lookup structures...")
     lag_dict = build_lag_dict(lag_lookup)
     
-    def normalize(name):
-        def sort_parens(match):
-            lines = sorted([l.strip() for l in match.group(1).split(',')])
-            return '(' + ','.join(lines) + ')'
-        return re.sub(r'\(([^)]+)\)', sort_parens, name)
-
     station_averages = {s: get_station_averages(s, lag_dict)
                         for s in lag_dict.keys()}
 
@@ -315,14 +219,16 @@ def run_forecast(days_ahead: int = 90):
     us_holidays_lib = holidays.US(state='NY', years=years)
     us_holidays_set = set(us_holidays_lib.keys())
 
-    station_index = station_df.set_index('station_complex')
+    station_index = station_df.set_index('station_complex_id', verify_integrity=True)
     dates = [datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
              + timedelta(days=d) for d in range(days_ahead)]
 
     all_predictions = {}
     thresholds = load_thresholds()
     known_stations = set(thresholds.keys())
-    stations = [s for s in station_df['station_complex'].tolist() if s in known_stations]
+    stations = station_index.index.tolist()
+    if set(stations) != known_stations or set(stations) != set(lag_dict):
+        raise ValueError("Inconsistent station IDs across model artifacts")
     print(f"  Building predictions for {len(stations)} known training stations")
     
     print(f"  Forecasting {len(stations)} stations x 24 hours x {days_ahead} days...")
@@ -331,9 +237,6 @@ def run_forecast(days_ahead: int = 90):
     for i, station in enumerate(stations):
         if i % 50 == 0:
             print(f"  Station {i+1}/{len(stations)}...")
-
-        if station not in station_index.index:
-            continue
 
         station_row = station_index.loc[station]
         station_predictions = {}
@@ -360,7 +263,7 @@ def run_forecast(days_ahead: int = 90):
     # Station metadata
     station_meta = {}
     for _, row in station_df.iterrows():
-        s = row['station_complex']
+        s = row['station_complex_id']
         borough = 'Unknown'
         for b in ['manhattan', 'brooklyn', 'queens', 'bronx', 'staten_island']:
             if row.get('borough_' + b, 0) == 1:
@@ -371,12 +274,13 @@ def run_forecast(days_ahead: int = 90):
             'tier': int(row['station_tier'])
         }
 
-    print("Deduplicating stations...")
-    thresholds = load_thresholds()
-    known_stations = set(thresholds.keys())
-    all_predictions = deduplicate_stations(all_predictions, known_stations)
-    station_meta = {s: station_meta[s] for s in all_predictions if s in station_meta}
-    
+    # The existing browser UI uses display names as keys.
+    names = station_index['station_complex'].to_dict()
+    if len(set(names.values())) != len(names):
+        raise ValueError("Ambiguous display names")
+    all_predictions = {names[k]: v for k, v in all_predictions.items()}
+    station_meta = {names[k]: v for k, v in station_meta.items()}
+
     out = {
         'generated_at': datetime.now().strftime('%Y-%m-%d %H:%M'),
         'days_ahead': days_ahead,
@@ -406,7 +310,7 @@ def export_lag_lookup_json():
     # Convert to nested dict: {station: {dow: {hour: avg_ridership}}}
     lookup = {}
     for _, row in df.iterrows():
-        s = row['station_complex']
+        s = row['station_complex_id']
         d = int(row['dow'])
         h = int(row['hour'])
         if s not in lookup:
@@ -415,7 +319,7 @@ def export_lag_lookup_json():
             lookup[s][d] = {}
         lookup[s][d][h] = round(float(row['avg_ridership']), 2)
     
-    path = os.path.join(os.path.dirname(__file__), 'data', 'lag_lookup.json')
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'lag_lookup.json')
     with open(path, 'w') as f:
         json.dump(lookup, f, separators=(',', ':'))
     

@@ -81,7 +81,7 @@ def build_station_features() -> pd.DataFrame:
     # Get base station info and historical ridership stats
     station_df = conn.execute("""
         SELECT
-            station_complex,
+            arg_max(station_complex, transit_timestamp) AS station_complex,
             station_complex_id,
             borough,
             AVG(hourly_ridership) as avg_ridership,
@@ -90,16 +90,16 @@ def build_station_features() -> pd.DataFrame:
             COUNT(DISTINCT DATE_TRUNC('month', transit_timestamp)) as months_of_data
         FROM (
             SELECT
-                station_complex,
+                any_value(station_complex) AS station_complex,
                 station_complex_id,
                 borough,
                 transit_timestamp,
                 SUM(ridership) as hourly_ridership
             FROM ridership
             WHERE year IN (2023, 2024)
-            GROUP BY station_complex, station_complex_id, borough, transit_timestamp
+            GROUP BY station_complex_id, borough, transit_timestamp
         ) hourly
-        GROUP BY station_complex, station_complex_id, borough
+        GROUP BY station_complex_id, borough
     """).df()
 
     # Extract number of lines from station name
@@ -136,10 +136,12 @@ def build_station_features() -> pd.DataFrame:
 def merge_station_features(df: pd.DataFrame, station_df: pd.DataFrame) -> pd.DataFrame:
     """Merge station features into a ridership DataFrame."""
     feature_cols = [
-        'station_complex', 'num_lines', 'is_terminal',
+        'station_complex_id', 'num_lines', 'is_terminal',
         'avg_ridership', 'std_ridership', 'max_ridership',
         'station_tier',
         'borough_manhattan', 'borough_brooklyn', 'borough_queens',
         'borough_bronx', 'borough_staten_island'
     ]
-    return df.merge(station_df[feature_cols], on='station_complex', how='left')
+    if not df['station_complex_id'].isin(station_df['station_complex_id']).all():
+        raise ValueError("Unknown station ID in hourly data")
+    return df.merge(station_df[feature_cols], on='station_complex_id', how='left', validate='many_to_one')

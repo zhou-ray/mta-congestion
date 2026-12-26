@@ -43,13 +43,13 @@ if __name__ == "__main__":
 
     print("Concatenating...")
     full_df = pd.concat(all_dfs, ignore_index=True)
-    full_df = full_df.sort_values(['station_complex', 'transit_timestamp']).reset_index(drop=True)
+    full_df = full_df.sort_values(['station_complex_id', 'transit_timestamp']).reset_index(drop=True)
 
     # Label using 2023 thresholds
     full_df = add_congestion_label(full_df, horizon=2, precomputed_thresholds=thresholds)
 
     print(f"\n2025+ dataset shape: {full_df.shape}")
-    print(f"Stations: {full_df['station_complex'].nunique()}")
+    print(f"Stations: {full_df['station_complex_id'].nunique()}")
     print(f"Date range: {full_df['transit_timestamp'].min()} to {full_df['transit_timestamp'].max()}")
     print(f"Congestion rate: {full_df['is_congested'].mean():.1%}")
 
