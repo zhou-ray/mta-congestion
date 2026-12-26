@@ -1,9 +1,9 @@
 {
   "full": {
-    "requests": 638,
-    "data_rows": 30471753,
-    "json_bytes": 9573301332,
-    "seconds": 67.935,
+    "requests": 628,
+    "data_rows": 29886616,
+    "json_bytes": 9391343439,
+    "seconds": 86.52,
     "months": [
       1,
       2,
@@ -20,16 +20,16 @@
     ]
   },
   "incremental": {
-    "requests": 159,
-    "data_rows": 7129503,
-    "json_bytes": 2231398426,
-    "seconds": 17.379,
+    "requests": 155,
+    "data_rows": 6944817,
+    "json_bytes": 2173934584,
+    "seconds": 18.522,
     "months": [
       10,
       11,
       12
     ]
   },
-  "byte_reduction": 0.7669144270491871,
-  "peak_rss_bytes": 3829415936
+  "byte_reduction": 0.7685171883958402,
+  "peak_rss_bytes": 3488415744
 }

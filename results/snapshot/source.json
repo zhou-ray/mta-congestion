@@ -1,0 +1,248 @@
+{
+  "rowsUpdatedAt": {
+    "wujg-7c2s": 1797044022,
+    "5wq4-mkjj": 1798045024
+  },
+  "files": {
+    "data/source/year=2023/month=1/data.parquet": {
+      "sha256": "9db62344275e0277f8650546ae463d413d1ef941e6f5a65b70d71faa71308de6",
+      "rows": 2114411,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=10/data.parquet": {
+      "sha256": "e756367c7b13e91f8fae96576519e7a166644845d85739a87c7338ebb63b326f",
+      "rows": 2171400,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=11/data.parquet": {
+      "sha256": "a5d20473a682acb78710a2ec8c0c68d0af14782824e4585d41de7106399a0c98",
+      "rows": 2096172,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=12/data.parquet": {
+      "sha256": "1d97fc894c596856d1678ddac0158802ab10b10a3300ad875663890908774032",
+      "rows": 2159478,
+      "unknown_transfers": 3
+    },
+    "data/source/year=2023/month=2/data.parquet": {
+      "sha256": "6ce88012f087e0226fd58b31657be069ebe897eda932c0acbef5fa41eb869af3",
+      "rows": 1914321,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=3/data.parquet": {
+      "sha256": "0bd92310895ae4b46dbeaa38e7f47e16626a5bedb2fd7289d7c149a42af9ceea",
+      "rows": 2149564,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=4/data.parquet": {
+      "sha256": "10a06b66c3c19034488526210e8490bfaf243fa901929e1cd3da5b057580ff2a",
+      "rows": 2069765,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=5/data.parquet": {
+      "sha256": "a10d572151cce02f91258f7d20ae13df63186f8bcc8315bb47a22516f62f66b5",
+      "rows": 2163870,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=6/data.parquet": {
+      "sha256": "58920662c742c3a38a0e68f0bfe81ce4cb16c1dfea48c82814d8b91dd6dd9cc6",
+      "rows": 2092772,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=7/data.parquet": {
+      "sha256": "8a8c221ed60c6a7a13c9982d15d4f37f9f725ae12e831d6397c9c9ec7fc22fbd",
+      "rows": 2090622,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=8/data.parquet": {
+      "sha256": "d83dcbebb1f3c4a7c57bac7e69e031e94172750abca60c62c670c89f3e50edeb",
+      "rows": 2128207,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2023/month=9/data.parquet": {
+      "sha256": "92cf8bbee60e2e6e18421bd87aa1e769b2e09ee31405ac894522b4e9ed1d1cf3",
+      "rows": 2055074,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2024/month=1/data.parquet": {
+      "sha256": "8af18c9856ad1b7d3f036f22909cf25e74b10033f90bb722c420fc8b67aa22fa",
+      "rows": 2145751,
+      "unknown_transfers": 6
+    },
+    "data/source/year=2024/month=10/data.parquet": {
+      "sha256": "ef6b4d9a1f3e1091d41fe3bb08a5b3f52666bf3c2698859d98d96ff430b37922",
+      "rows": 2449484,
+      "unknown_transfers": 26
+    },
+    "data/source/year=2024/month=11/data.parquet": {
+      "sha256": "0e0c65f09e7e599a610ec34438bac365001932d22456f49eae6c5b68c8969824",
+      "rows": 2348644,
+      "unknown_transfers": 35
+    },
+    "data/source/year=2024/month=12/data.parquet": {
+      "sha256": "03d9e52244b788efe893d65f9e9f9ac05fc3e5c00bbdabf2749eae0ecae98d77",
+      "rows": 2406744,
+      "unknown_transfers": 24
+    },
+    "data/source/year=2024/month=2/data.parquet": {
+      "sha256": "2c6b7142de91b32c0521da45d181e04a581fc9e8583eb017c699722983781cda",
+      "rows": 2016826,
+      "unknown_transfers": 12
+    },
+    "data/source/year=2024/month=3/data.parquet": {
+      "sha256": "e4281d5acd9904b2d34e613caa67db1408c2740d20b32acd156409cf9019ccc3",
+      "rows": 2173279,
+      "unknown_transfers": 4
+    },
+    "data/source/year=2024/month=4/data.parquet": {
+      "sha256": "d1221c0b0c23dc8c054cf61a33a6b9818fae9140ae391b3b38a14f18da178d4b",
+      "rows": 2126086,
+      "unknown_transfers": 17
+    },
+    "data/source/year=2024/month=5/data.parquet": {
+      "sha256": "1f449d0661b347753c52134aba39bbc360b3a6aa5ce3ca395e1951d8b9fe7cdb",
+      "rows": 2207719,
+      "unknown_transfers": 9
+    },
+    "data/source/year=2024/month=6/data.parquet": {
+      "sha256": "b3e9441e1292ffb024340b599a92a6149185cd877d1cef5c551a4a60f1ca603f",
+      "rows": 2120035,
+      "unknown_transfers": 4
+    },
+    "data/source/year=2024/month=7/data.parquet": {
+      "sha256": "fd567eeae85079f3959b741e2ebf6641d9ad182d4d05df1bd8f224864c759007",
+      "rows": 2117773,
+      "unknown_transfers": 5
+    },
+    "data/source/year=2024/month=8/data.parquet": {
+      "sha256": "418781d11a203cfd0c9c485bd67fa47db812bee184c37a179c176b12a6e86c52",
+      "rows": 2153537,
+      "unknown_transfers": 16
+    },
+    "data/source/year=2024/month=9/data.parquet": {
+      "sha256": "4d677e23a3a38908d6f977808ad173ef6d91f7554c6388b991215aea12a16db3",
+      "rows": 2307148,
+      "unknown_transfers": 28
+    },
+    "data/source/year=2025/month=1/data.parquet": {
+      "sha256": "d67ec3b0597397ca897a640f219ac26ec2bdd283582c43178c43c299d4773077",
+      "rows": 2356253,
+      "unknown_transfers": 27
+    },
+    "data/source/year=2025/month=10/data.parquet": {
+      "sha256": "336789ed310722fd625f2835cd841b4fafac56145e6bd46c6e1789df6ec44e30",
+      "rows": 2519459,
+      "unknown_transfers": 55
+    },
+    "data/source/year=2025/month=11/data.parquet": {
+      "sha256": "343e2859129b0975294756f8645dc9421f83eba476e48bf2ff289a3c9cd30853",
+      "rows": 2280970,
+      "unknown_transfers": 55
+    },
+    "data/source/year=2025/month=12/data.parquet": {
+      "sha256": "ce9787eb1312a029c4be6dad2894169164eb0e457d71a105f3d41924eaab09e2",
+      "rows": 2144388,
+      "unknown_transfers": 53
+    },
+    "data/source/year=2025/month=2/data.parquet": {
+      "sha256": "7173a01cab61e751802a48b706da2bc20b752c9731d3891aef1087ae398541a1",
+      "rows": 2237706,
+      "unknown_transfers": 18
+    },
+    "data/source/year=2025/month=3/data.parquet": {
+      "sha256": "92ad82f6a8b29cb2f14d9cbdb041e692a753db461c818085b44193bc636656aa",
+      "rows": 2561850,
+      "unknown_transfers": 30
+    },
+    "data/source/year=2025/month=4/data.parquet": {
+      "sha256": "007c4391288cef32e8417ba7d2df69a031133d2cfd8c339df2d83319b33bc0d2",
+      "rows": 2609422,
+      "unknown_transfers": 37
+    },
+    "data/source/year=2025/month=5/data.parquet": {
+      "sha256": "b1cf141b6024f39a97c7c40571fdc5a9ebcb193aa74f2d8c3a2c67a4c38743a2",
+      "rows": 2735389,
+      "unknown_transfers": 28
+    },
+    "data/source/year=2025/month=6/data.parquet": {
+      "sha256": "b806b316c50bbe1a8985f7750bc7ce3583c4f901022eeaf652c1a3e4a4cde1aa",
+      "rows": 2628787,
+      "unknown_transfers": 44
+    },
+    "data/source/year=2025/month=7/data.parquet": {
+      "sha256": "4e5f02b7da97c36464bbd30ed6ecf0bd9b0f90fbb0d7b227c794bc4ba6606ec2",
+      "rows": 2658401,
+      "unknown_transfers": 51
+    },
+    "data/source/year=2025/month=8/data.parquet": {
+      "sha256": "3dd0d9aed34b9e1fecc5fa329125d35fd93cbf607ff1d5db814eb39313586254",
+      "rows": 2627058,
+      "unknown_transfers": 35
+    },
+    "data/source/year=2025/month=9/data.parquet": {
+      "sha256": "788fddddb75396a0eb8035d6c812c310777e5915ca867fa32807157bc3ded2ee",
+      "rows": 2526933,
+      "unknown_transfers": 64
+    },
+    "data/source/year=2026/month=1/data.parquet": {
+      "sha256": "c17321bab5247ca6445205ab7ba9c6bdb5c414720cb9619a4e3709b9c45a3010",
+      "rows": 1741069,
+      "unknown_transfers": 44
+    },
+    "data/source/year=2026/month=10/data.parquet": {
+      "sha256": "33f77e1f22d40ad816961ded95b46781fd26acfb8d468ad4b4272defcf6ca37e",
+      "rows": 1396872,
+      "unknown_transfers": 45
+    },
+    "data/source/year=2026/month=11/data.parquet": {
+      "sha256": "3b8fb2519e1042872d2ddfa82ebc0fd6534baec6423384a3cfc52a5a31d389f5",
+      "rows": 1340406,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2026/month=12/data.parquet": {
+      "sha256": "bf286ef0e91f2130da22d567129fb9ef93961d80abe1828e068df3d25912bbb8",
+      "rows": 713987,
+      "unknown_transfers": 0
+    },
+    "data/source/year=2026/month=2/data.parquet": {
+      "sha256": "6e1953dac2716192853f51dabbb4273982d1d4439ba30ed0d679a2d23de7af72",
+      "rows": 1544883,
+      "unknown_transfers": 30
+    },
+    "data/source/year=2026/month=3/data.parquet": {
+      "sha256": "8cd0decdd034f72e5adffdb56437ed062e84ad9254026cd37a7ece8a15450628",
+      "rows": 1709850,
+      "unknown_transfers": 61
+    },
+    "data/source/year=2026/month=4/data.parquet": {
+      "sha256": "9aad083323050fe939826a9230f6df1c95ce066631b3d85e2ef7fe77f67f6788",
+      "rows": 1592167,
+      "unknown_transfers": 47
+    },
+    "data/source/year=2026/month=5/data.parquet": {
+      "sha256": "cd5c53c1ce62362eff5679c749132acd0d9c87faa625630f951e1313bb0196de",
+      "rows": 1612486,
+      "unknown_transfers": 46
+    },
+    "data/source/year=2026/month=6/data.parquet": {
+      "sha256": "8d17735535295c4950a5b144affe4d222d146613bd454b043e9061846374e5fd",
+      "rows": 1518757,
+      "unknown_transfers": 52
+    },
+    "data/source/year=2026/month=7/data.parquet": {
+      "sha256": "9351b4d75d4bf797fb648a0641a555048526d8b2bcb3f126dea23b51d2ae8df5",
+      "rows": 1553110,
+      "unknown_transfers": 57
+    },
+    "data/source/year=2026/month=8/data.parquet": {
+      "sha256": "b1081ec35731003b38542ff8d853cb015b78e6a890523e8926b8bb7f5e3d0c38",
+      "rows": 1523221,
+      "unknown_transfers": 81
+    },
+    "data/source/year=2026/month=9/data.parquet": {
+      "sha256": "15425172c72ce3a73024028bc53894a51c8dc408eb3a20e80c2fe634bc6265d8",
+      "rows": 1371240,
+      "unknown_transfers": 42
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # NYC subway demand forecasting
 
+The demo links below follow main. This branch contains the refreshed dataset reports and rebuilt pages.
+
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
 Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays in 2025 and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.
@@ -12,16 +14,16 @@ The MTA publishes hourly ridership in weekly batches. A two-hour model using rec
 
 | Experiment | Evidence | Interpretation |
 |---|---|---|
-| [Planner replay](results/planner/README.md) | 0.9624 ROC-AUC across 3,610,920 eligible station-hours | Frozen 2024 profiles evaluated over 360 days starting February 2025. Among 1,471,324 measurable pairs where the suggestion changed, 90.2% had fewer entries at the suggested hour. |
-| [Two-hour XGBoost](results/retrospective/README.md) | 0.9711 ROC-AUC and 0.9262 average precision across 4,157,302 origins | Fit in 2023, validated in 2024 and evaluated retrospectively from January 2025 through March 2, 2026. This period had been examined previously. |
+| [Planner replay](results/planner/README.md) | 0.9627 ROC-AUC across 3,600,083 eligible station-hours | Frozen 2024 profiles evaluated over 360 days starting February 2025. Among 1,465,946 measurable pairs where the suggestion changed, 90.3% had fewer entries at the suggested hour. |
+| [Two-hour XGBoost](results/retrospective/README.md) | 0.9708 ROC-AUC and 0.9293 average precision across 6,942,535 origins | Fit in 2023, validated in 2024 and evaluated retrospectively from January 2025 through December 16, 2026. This period had been examined previously. |
 
 The experiments use different inputs and evaluation windows. The classifier overestimated high demand on average. See [calibration](visualizations/8_calibration_curve.png) and [monthly ranking metrics](visualizations/4_performance_progression.png). Neither study measures passenger outcomes.
 
 ## Data and engineering
 
-Python fetches Socrata records into monthly Parquet partitions. DuckDB aggregates fare rows by station complex ID and hour before feature generation. The [retained snapshot](DATA.md) covers 86,701,326 cleaned rows and 428 complex IDs including tram and Staten Island Railway records. Historical revisions mean a new download may differ.
+Python fetches Socrata records into monthly Parquet partitions. DuckDB aggregates fare rows by station complex ID and hour before feature generation. The [December 26 snapshot](results/snapshot/README.md) covers 99,283,346 cleaned rows and 428 complex IDs including tram and Staten Island Railway records. Historical revisions mean a new download may differ.
 
-A simulated December 2025 refresh transferred **76.7% fewer uncompressed JSON bytes** than a full-year reload and produced identical rows. The watermark policy rechecked October and November alongside December. See [benchmark setup, storage and memory measurements](results/engineering/README.md).
+A simulated December 2025 refresh transferred **76.9% fewer uncompressed JSON bytes** than a full-year reload and produced identical rows. The watermark policy rechecked October and November alongside December. See [benchmark setup, storage and memory measurements](results/engineering/README.md).
 
 ## Run locally
 
@@ -32,7 +34,7 @@ Open `visualizations/forecast.html` directly for the standalone planner. The two
 Use Python 3.12. On macOS install OpenMP with `brew install libomp`.
 
 ```sh
-git clone https://github.com/zhou-ray/mta-congestion.git
+git clone --branch data/snapshot-20261226 https://github.com/zhou-ray/mta-congestion.git
 cd mta-congestion
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -47,7 +49,7 @@ python -m scripts.generate_animation
 
 ### Rebuild from source
 
-Read [the refresh policy](DATA.md) first. Use a separate checkout because ingestion can replace partitions and subsequent commands overwrite results. Set `SOCRATA_APP_TOKEN` in a private `.env`. The raw snapshot and fitted retrospective model are excluded from Git.
+For this version, see the [snapshot reproduction instructions](results/snapshot/README.md). The commands below use the live feeds and may produce different results. Read [the refresh policy](DATA.md) first. Use a separate checkout because ingestion can replace partitions and subsequent commands overwrite results. Set `SOCRATA_APP_TOKEN` in a private `.env`. The raw snapshot and fitted retrospective model are excluded from Git.
 
 ```sh
 python -m scripts.backfill

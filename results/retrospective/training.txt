@@ -1,28 +1,29 @@
-Training rows 3,470,517, validation rows 3,559,132
-[0]	validation_0-logloss:0.66533
-[50]	validation_0-logloss:0.32290
-[100]	validation_0-logloss:0.27976
-[150]	validation_0-logloss:0.25615
-[200]	validation_0-logloss:0.24319
-[250]	validation_0-logloss:0.23380
-[300]	validation_0-logloss:0.22647
-[350]	validation_0-logloss:0.21997
-[400]	validation_0-logloss:0.21485
-[450]	validation_0-logloss:0.21061
-[499]	validation_0-logloss:0.20665
+Training rows 3,450,061, validation rows 3,534,392
+[0]	validation_0-logloss:0.66540
+[50]	validation_0-logloss:0.32322
+[100]	validation_0-logloss:0.27904
+[150]	validation_0-logloss:0.25492
+[200]	validation_0-logloss:0.24204
+[250]	validation_0-logloss:0.23236
+[300]	validation_0-logloss:0.22466
+[350]	validation_0-logloss:0.21838
+[400]	validation_0-logloss:0.21337
+[450]	validation_0-logloss:0.20919
+[499]	validation_0-logloss:0.20554
 
 === Classification Report ===
               precision    recall  f1-score   support
 
-           0       0.98      0.90      0.94   2799957
-           1       0.72      0.92      0.81    759175
+           0       0.98      0.90      0.94   2780042
+           1       0.72      0.92      0.81    754350
 
-    accuracy                           0.91   3559132
-   macro avg       0.85      0.91      0.87   3559132
-weighted avg       0.92      0.91      0.91   3559132
+    accuracy                           0.91   3534392
+   macro avg       0.85      0.91      0.88   3534392
+weighted avg       0.92      0.91      0.91   3534392
 
 === Confusion Matrix ===
-[[2528861  271096]
- [  57589  701586]]
+[[2514013  266029]
+ [  57139  697211]]
 
-ROC-AUC Score: 0.9746
+ROC-AUC Score: 0.9749
+Model saved to data/models/retrospective.pkl
