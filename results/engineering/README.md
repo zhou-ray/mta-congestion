@@ -39,3 +39,9 @@ Use the [setup instructions](../../README.md#setup). No credentials or live requ
     python -m scripts.benchmark_storage
     python -m scripts.benchmark_ingestion
     python -m scripts.benchmark_inference
+
+## Historical source coverage
+
+[Monthly public counts](historical_counts.csv) total **119,213,691 rows** for the [2020–2024 MTA dataset](https://data.ny.gov/resource/wujg-7c2s.json). This supports a description of the source as approximately 120 million rows. It cannot establish that an earlier run fetched them all. The retained, cleaned project snapshot covers January 2023 through March 2, 2026 and has 86,701,326 rows.
+
+The 36 earlier months were counted on December 26, 2026. The other 24 counts come from [the December 25 source comparison](../../source_counts.csv). Each query used count(*) with an inclusive first day and exclusive next month. These are separate requests and may reflect upstream revisions. No original 2020–2022 partitions were recovered.
