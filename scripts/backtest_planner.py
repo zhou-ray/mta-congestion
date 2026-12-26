@@ -85,7 +85,7 @@ def check_published_profile():
     if data["year"] != 2025:
         raise ValueError("This replay requires the 2025 reference artifact")
     stations = data["stations"]
-    actual = observations("2026-02-01", "2026-03-03",
+    actual = observations("2026-02-01", "2026-12-17",
                           {s: row["threshold"] for s, row in stations.items()})
     actual = actual.sort_values([STATION, TIME])
     ids = sorted(stations)
@@ -99,5 +99,5 @@ if __name__ == "__main__":
     output = Path(PROJECT_ROOT) / "results/planner"
     output.mkdir(parents=True, exist_ok=True)
     result = evaluate()
-    result["profile_2025_feb_mar_2026"] = check_published_profile()
+    result["profile_2025_feb_dec_2026"] = check_published_profile()
     (output / "backtest.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -37,6 +37,21 @@ class IngestionTest(unittest.TestCase):
     def run_sync(self):
         fetcher.sync("mock", self.start, self.end, incremental=True)
 
+    def test_bad_transfers_do_not_remove_entries(self):
+        self.rows[0]["transfers"] = "-1"
+        self.rows[1]["transfers"] = "3"
+        self.run_sync()
+        data = pl.read_parquet(self.path)
+        self.assertEqual(data["transfers"].null_count(), 2)
+        self.assertEqual(data["ridership"].sum(), 4)
+
+    def test_negative_entries_stop_ingestion(self):
+        self.rows[0]["ridership"] = "-1"
+        with self.assertRaisesRegex(ValueError, "Invalid ridership"):
+            self.run_sync()
+        self.assertFalse(self.path.exists())
+        self.assertIsNone(writer.get_watermark())
+
     def test_unchanged_month_needs_only_summary(self):
         self.run_sync()
         with patch.object(fetcher, "download", side_effect=AssertionError("Unneeded download")):

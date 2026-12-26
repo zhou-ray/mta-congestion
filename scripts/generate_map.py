@@ -30,7 +30,7 @@ body { display:flex; flex-direction:column; height:100dvh; font-family: -apple-s
   <label>Color by <select id="color-mode">
     <option value="congestion">High-demand hours (2024)</option>
     <option value="drift">Drift (2023 to 2024)</option>
-    <option value="auc">ROC-AUC (2025–Mar 2026)</option>
+    <option value="auc">ROC-AUC (2025–Dec 2026)</option>
   </select></label>
   <label>Borough <select id="borough-filter">
     <option value="all">All boroughs</option>
@@ -104,7 +104,7 @@ function render() {
   var lines = document.getElementById('lines-filter').value;
   document.getElementById('leg-title').textContent =
     mode === 'congestion' ? 'High-demand hours (2024)' :
-    mode === 'drift' ? 'Drift 2023 to 2024' : 'ROC-AUC (2025–Mar 2026)';
+    mode === 'drift' ? 'Drift 2023 to 2024' : 'ROC-AUC (2025–Dec 2026)';
 
   STATIONS.forEach(function(s) {
     if (borough !== 'all' && s.borough !== borough) return;
@@ -133,7 +133,7 @@ function render() {
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Borough</td><td>' + s.borough + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">High-demand hours (2024)</td><td>' + crate + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Drift</td><td>' + drift + '</td></tr>' +
-      '<tr><td style="color:#888;padding:2px 8px 2px 0">ROC-AUC (2025–Mar 2026)</td><td>' + auc + '</td></tr>' +
+      '<tr><td style="color:#888;padding:2px 8px 2px 0">ROC-AUC (2025–Dec 2026)</td><td>' + auc + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Lines</td><td>' + s.num_lines + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Station tier</td><td>' + s.station_tier + ' / 4</td></tr>' +
       '</table>',

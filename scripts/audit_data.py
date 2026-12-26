@@ -7,10 +7,10 @@ if __name__ == "__main__":
         SELECT transit_mode, count(distinct station_complex_id) stations, count(*) AS n,
                min(ridership) smallest, max(ridership) largest,
                countif(ridership IS NULL OR NOT isfinite(ridership) OR ridership < 0
-                    OR transfers IS NULL OR transfers NOT BETWEEN 0 AND ridership
+                    OR transfers NOT BETWEEN 0 AND ridership
                     OR station_complex_id IS NULL OR transit_timestamp IS NULL
                     OR date_trunc('hour', transit_timestamp) != transit_timestamp
-                    OR year != year(transit_timestamp) OR month != month(transit_timestamp)) invalid
+                    OR year != year(transit_timestamp) OR month != month(transit_timestamp)) invalid, countif(transfers IS NULL) unknown_transfers
         FROM ridership GROUP BY 1
     """).fetchall())
     print("Missing system hours", db.sql("""

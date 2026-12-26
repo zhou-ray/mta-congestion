@@ -40,6 +40,15 @@ def download(url, where, count):
     return pl.concat(pages)
 
 
+def validate_counts(frame):
+    """Transfers are a subset of entries and never a model input."""
+    entries, transfers = pl.col("ridership"), pl.col("transfers")
+    if frame.filter(entries.is_null() | ~entries.is_finite() | (entries < 0)).height:
+        raise ValueError("Invalid ridership")
+    valid = transfers.is_finite() & transfers.is_between(0, entries)
+    return frame.with_columns(pl.when(valid).then(transfers).otherwise(None).alias("transfers"))
+
+
 def refresh_month(url, start, end, force=False):
     where = f"transit_timestamp >= '{start}' and transit_timestamp < '{end}'"
     count, latest = summary(url, where)
@@ -62,10 +71,7 @@ def refresh_month(url, start, end, force=False):
             or latest.date() >= end or frame.select(KEY).null_count().row(0) != (0,) * len(KEY)
             or frame.n_unique(KEY) != count):
         raise ValueError(f"Incomplete or duplicate source data for {start}")
-    if frame.filter(~pl.col("ridership").is_finite() | (pl.col("ridership") < 0)
-                    | ~pl.col("transfers").is_between(0, pl.col("ridership"))
-                    | pl.col("ridership").is_null() | pl.col("transfers").is_null()).height:
-        raise ValueError(f"Invalid ridership for {start}")
+    frame = validate_counts(frame)
     if summary(url, where) != (count, latest):
         raise ValueError(f"Source changed while reading {start}, retry")
     with atomic_file(path) as tmp:

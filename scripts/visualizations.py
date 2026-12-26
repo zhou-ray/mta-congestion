@@ -115,7 +115,7 @@ def charts():
         else:
             ax.set_xlabel("Target hour in New York")
         ax.grid(axis="y", alpha=.2)
-        finish(filename, title + "  ·  Jan 2025 – Mar 2, 2026", ax.get_xlabel())
+        finish(filename, title + "  ·  Jan 2025 – Dec 16, 2026", ax.get_xlabel())
 
     auc = {"roc_auc": "ROC-AUC"}
     scores = {"precision": "Precision", "recall": "Recall"}
