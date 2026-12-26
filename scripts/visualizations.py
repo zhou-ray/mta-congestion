@@ -3,6 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import os
+import argparse
+from pathlib import Path
 from src.dataset import TRAIN, VALIDATION, EVALUATION, dataset
 from src.station_features import build_station_features
 from src.model import load_bundle, prepare_features, FEATURE_COLS
@@ -130,49 +132,6 @@ def plot_feature_importance():
     plt.close()
     print(f"Saved to {path}")
     
-def plot_performance_progression():
-    """
-    Bar chart showing AUC across evaluation stages.
-    Tells the story of honest performance at each scale.
-    """
-    print("Plotting performance progression...")
-
-    stages = [
-        'Single Station\n(Grand Central, 2024)',
-        '20 Stations\n(2024)',
-        '428 Stations\n(2024 validation)',
-        '428 Stations\n(2025+ final test)'
-    ]
-    aucs = [0.9936, 0.9858, 0.9731, 0.9520]
-    colors = ['#2166ac', '#4393c3', '#92c5de', '#d6604d']
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-    bars = ax.bar(range(len(stages)), aucs, color=colors, width=0.6, edgecolor='white')
-
-    # Add value labels on bars
-    for bar, auc in zip(bars, aucs):
-        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.002,
-                f'{auc:.4f}', ha='center', va='bottom', fontsize=11, fontweight='bold')
-
-    ax.set_xticks(range(len(stages)))
-    ax.set_xticklabels(stages, fontsize=10)
-    ax.set_ylim(0.90, 1.0)
-    ax.set_ylabel('ROC-AUC Score', fontsize=11)
-    ax.set_title('Model Performance Across Evaluation Stages', fontsize=13, pad=15)
-    ax.axhline(y=0.95, color='gray', linewidth=0.8, linestyle='--', alpha=0.5)
-
-    # Annotation
-    ax.annotate('Trained on 2023 only\nFinal test on unseen 2025+ data',
-                xy=(3, 0.9520), xytext=(2.2, 0.965),
-                arrowprops=dict(arrowstyle='->', color='black'),
-                fontsize=9, color='#d6604d')
-
-    plt.tight_layout()
-    path = os.path.join(OUTPUT_PATH, '4_performance_progression.png')
-    plt.savefig(path, dpi=150, bbox_inches='tight')
-    plt.close()
-    print(f"Saved to {path}")
-
 def plot_borough_performance(df: pd.DataFrame):
     """
     AUC score broken down by borough.
@@ -561,11 +520,11 @@ def plot_calibration_curve(df: pd.DataFrame):
 
 
 def plot_performance_over_time(df: pd.DataFrame):
-    """Line chart: monthly AUC from Jan 2025 to Feb 2026."""
+    """Monthly AUC grouped by target time."""
     print("Plotting performance over time...")
     from sklearn.metrics import roc_auc_score
 
-    df['year_month'] = df['transit_timestamp'].dt.to_period('M')
+    df['year_month'] = df['target_timestamp'].dt.to_period('M')
     months = sorted(df['year_month'].unique())
 
     results = []
@@ -602,17 +561,16 @@ def plot_performance_over_time(df: pd.DataFrame):
     print(f"  Saved to {path}")
     
 if __name__ == "__main__":
-    # df_2024 = load_2024_data()
-    # plot_congestion_heatmap(df_2024)
-    # plot_drift_chart(df_2024)
-    # plot_feature_importance()
-    # plot_performance_progression()
-    # plot_borough_performance(df_2024)
-    # export_station_map_data(df_2024)
-    # export_animation_data()
-
-    df_2025 = load_2025_eval_data()
-    plot_predicted_vs_actual_by_hour(df_2025)
-    plot_predicted_vs_actual_by_borough(df_2025)
-    plot_calibration_curve(df_2025)
-    plot_performance_over_time(df_2025)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--saved", action="store_true", help="Render diagnostics from the committed evaluation tables")
+    args = parser.parse_args()
+    if args.saved:
+        from scripts.evaluate_2025 import plot_diagnostics
+        from src.config import PROJECT_ROOT
+        plot_diagnostics(Path(PROJECT_ROOT) / "results/retrospective")
+    else:
+        df = load_2025_eval_data()
+        plot_predicted_vs_actual_by_hour(df)
+        plot_predicted_vs_actual_by_borough(df)
+        plot_calibration_curve(df)
+        plot_performance_over_time(df)
