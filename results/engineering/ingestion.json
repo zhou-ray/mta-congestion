@@ -1,0 +1,35 @@
+{
+  "full": {
+    "requests": 638,
+    "data_rows": 30471753,
+    "json_bytes": 9573301332,
+    "seconds": 67.935,
+    "months": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ]
+  },
+  "incremental": {
+    "requests": 159,
+    "data_rows": 7129503,
+    "json_bytes": 2231398426,
+    "seconds": 17.379,
+    "months": [
+      10,
+      11,
+      12
+    ]
+  },
+  "byte_reduction": 0.7669144270491871,
+  "peak_rss_bytes": 3829415936
+}

@@ -1,0 +1,44 @@
+{
+  "files": 39,
+  "parquet_bytes": 751983282,
+  "csv_bytes": 10277348655,
+  "rows": 86701326,
+  "size_reduction": 0.9268310040611345,
+  "station_hours": 310864,
+  "median_ms": {
+    "csv_month": 178.16,
+    "parquet_month": 78.14,
+    "hive_month": 80.17,
+    "network_by_borough": 162.43
+  },
+  "trials_ms": {
+    "csv_month": [
+      198.91,
+      179.67,
+      176.11,
+      177.34,
+      178.16
+    ],
+    "parquet_month": [
+      77.99,
+      79.55,
+      79.59,
+      78.14,
+      77.98
+    ],
+    "hive_month": [
+      80.17,
+      80.13,
+      86.56,
+      82.3,
+      79.65
+    ],
+    "network_by_borough": [
+      162.43,
+      180.0,
+      161.73,
+      167.89,
+      160.24
+    ]
+  }
+}

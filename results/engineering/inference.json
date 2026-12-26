@@ -1,0 +1,7 @@
+{
+  "rows": 4157302,
+  "largest_batch": 308137,
+  "prediction_seconds": 2.3727,
+  "pipeline_seconds": 36.679,
+  "peak_rss_bytes": 987348992
+}

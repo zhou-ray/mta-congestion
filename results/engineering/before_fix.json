@@ -1,0 +1,15 @@
+{
+  "full": {
+    "requests": 638,
+    "data_rows": 30471753,
+    "json_bytes": 9573301332,
+    "seconds": 72.117
+  },
+  "incremental": {
+    "requests": 638,
+    "data_rows": 30471753,
+    "json_bytes": 9573301332,
+    "seconds": 69.675
+  },
+  "byte_reduction": 0.0
+}

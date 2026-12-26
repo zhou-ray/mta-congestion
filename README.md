@@ -54,6 +54,8 @@ Retrospective two-hour evaluation
 
 ---
 
+[Engineering benchmarks](results/engineering/README.md) cover 86.7 million rows, Parquet versus CSV, incremental ingestion and batch scoring. The December refresh replay required 76.7% fewer uncompressed JSON bytes than a full-year reload.
+
 ## Features
 
 **Time features (17)**
@@ -122,20 +124,30 @@ brew install libomp
 
 ### Python environment
 
+Use Python 3.12. The requirements file pins the 11 direct runtime dependencies. Install Jupyter separately for notebook exploration. The [recorded environment](results/engineering/environment.txt) includes transitive dependencies for the macOS benchmark run.
+
 ```bash
-git clone https://github.com/zhou-ray/mta-congestion.git
+git clone --branch fix/data-integrity https://github.com/zhou-ray/mta-congestion.git
 cd mta-congestion
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
-### Environment variables
+### Offline verification
+
+After installation, these commands run without API credentials, raw files or a trained retrospective bundle. Tests use synthetic data and temporary directories. The last two commands rebuild the planner and diagnostics from committed summaries.
 
 ```bash
-cp .env.example .env
-# Add your Socrata API token — get one free at data.ny.gov
+python -m unittest discover -s tests
+python -m scripts.generate_forecast_tool
+python -m scripts.visualizations --saved
 ```
+
+### Live data
+
+For optional API credentials, copy .env.example to .env if it does not exist and set SOCRATA_APP_TOKEN. First review the [snapshot differences and refresh policy](DATA.md). Running ingestion may replace partitions used for previous experiments.
 
 ---
 
