@@ -1,27 +1,16 @@
-import pandas as pd
+from datetime import date, datetime, timedelta
+
 from src.config import CURRENT_URL
-from src.fetcher import fetch_and_write
-from src.writer import get_watermark, set_watermark
+from src.fetcher import query, sync
 
-def ingest_2025(start_date: str = '2025-01-01'):
-    """
-    Ingest 2025+ data incrementally using watermark.
-    On first run fetches everything from start_date.
-    On subsequent runs fetches only new records.
-    """
-    watermark = get_watermark()
 
-    if watermark:
-        ts = watermark.replace(' ', 'T')
-        where_clause = f"transit_timestamp > '{ts}'"
-        print(f"Incremental update from {ts}...")
-    else:
-        where_clause = f"transit_timestamp >= '{start_date}'"
-        print(f"Full ingest from {start_date}...")
+def ingest_2025(start_date="2025-01-01", *, force=False):
+    row, = query(CURRENT_URL, **{"$select": "transit_timestamp", "$limit": 1,
+                                 "$order": "transit_timestamp DESC"})
+    latest = datetime.fromisoformat(row["transit_timestamp"]).date()
+    end = (latest.replace(day=1) + timedelta(days=32)).replace(day=1)
+    sync(CURRENT_URL, date.fromisoformat(start_date), end, incremental=True, force=force)
 
-    fetch_and_write(CURRENT_URL, where_clause=where_clause)
-
-    print("Ingest complete.")
 
 if __name__ == "__main__":
     ingest_2025()

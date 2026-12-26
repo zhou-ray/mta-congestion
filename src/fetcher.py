@@ -1,152 +1,92 @@
-import requests
-import time
+"""Refresh complete source months. A failed page never reaches a live partition."""
+from datetime import date, datetime, timedelta
+
 import polars as pl
+import requests
+
 from src.config import APP_TOKEN, PAGE_SIZE
+from src.writer import atomic_file, get_watermark, partition_path, set_watermark
+
+KEY = ["transit_timestamp", "station_complex_id", "transit_mode", "payment_method",
+       "fare_class_category"]
+NUMERIC = ["ridership", "transfers", "latitude", "longitude"]
 
 
-def fetch_page(offset: int, url: str, where_clause: str = None) -> list[dict]:
-    """Fetch a single page of results from the SODA API."""
-    params = {
-        "$limit": PAGE_SIZE,
-        "$offset": offset,
-        "$order": "transit_timestamp ASC",
-    }
-    if where_clause:
-        params["$where"] = where_clause
-    if APP_TOKEN:
-        params["$$app_token"] = APP_TOKEN
-
-    response = requests.get(url, params=params)
+def query(url, **params):
+    headers = {"X-App-Token": APP_TOKEN} if APP_TOKEN else {}
+    response = requests.get(url, params=params, headers=headers, timeout=(10, 120))
     response.raise_for_status()
     return response.json()
 
 
-def fetch_and_write(url: str, where_clause: str = None) -> None:
-    """
-    Fetch data incrementally and write to Parquet.
-    Updates watermark only at the end of the full fetch.
-    Used for incremental 2025+ updates only.
-    """
-    from src.writer import write_partition_no_watermark, set_watermark
+def summary(url, where):
+    row, = query(url, **{"$where": where, "$select": "count(*) as n,max(transit_timestamp) as latest"})
+    return int(row["n"]), datetime.fromisoformat(row["latest"]) if row.get("latest") else None
 
-    offset = 0
-    chunk = []
-    CHUNK_SIZE = 200_000
-    latest_timestamp = None
 
-    while True:
-        print(f"Fetching rows {offset} to {offset + PAGE_SIZE}...")
-        records = fetch_page(offset, url, where_clause)
-        if not records:
-            break
-        chunk.extend(records)
-        offset += PAGE_SIZE
-
-        if len(chunk) >= CHUNK_SIZE:
-            print(f"Writing chunk of {len(chunk)} rows...")
-            df = pl.DataFrame(chunk)
-            df = clean(df)
-            batch_latest = df["transit_timestamp"].max()
-            if latest_timestamp is None or batch_latest > latest_timestamp:
-                latest_timestamp = batch_latest
-            write_partition_no_watermark(df)
-            chunk = []
-
-        if len(records) < PAGE_SIZE:
-            break
-        time.sleep(0.5)
-
-    if chunk:
-        print(f"Writing final chunk of {len(chunk)} rows...")
-        df = pl.DataFrame(chunk)
-        df = clean(df)
-        batch_latest = df["transit_timestamp"].max()
-        if latest_timestamp is None or batch_latest > latest_timestamp:
-            latest_timestamp = batch_latest
-        write_partition_no_watermark(df)
-
-    if latest_timestamp is not None:
-        latest_iso = latest_timestamp.strftime("%Y-%m-%dT%H:%M:%S")
-        set_watermark(latest_iso)
-        print(f"Watermark updated to {latest_iso}")
-
-    print(f"Done. Total rows processed through offset {offset}")
-
-def fetch_all(url: str, where_clause: str = None) -> pl.DataFrame:
-    """
-    Paginate through the dataset and return a single Polars DataFrame.
-    """
-    all_records = []
-    offset = 0
-
-    while True:
-        print(f"Fetching rows {offset} to {offset + PAGE_SIZE}...")
-        records = fetch_page(offset, url, where_clause)
-
-        if not records:
-            break
-
-        all_records.extend(records)
-        offset += PAGE_SIZE
-
-        if len(records) < PAGE_SIZE:
-            break
-
-        time.sleep(0.5)
-
-    print(f"Done. Total records fetched: {len(all_records)}")
-    return pl.DataFrame(all_records)
-
-def clean(df: pl.DataFrame) -> pl.DataFrame:
-    """Cast columns to correct types and drop redundant fields."""
-    return (
-        df
-        .with_columns([
+def download(url, where, count):
+    pages = []
+    for offset in range(0, count, PAGE_SIZE):
+        rows = query(url, **{"$where": where, "$order": "transit_timestamp,:id",
+                             "$limit": PAGE_SIZE, "$offset": offset})
+        if len(rows) != min(PAGE_SIZE, count - offset):
+            raise ValueError(f"Unexpected page size at offset {offset}")
+        pages.append(pl.DataFrame(rows, infer_schema_length=None).select(
             pl.col("transit_timestamp").str.to_datetime("%Y-%m-%dT%H:%M:%S%.f"),
-            pl.col("ridership").cast(pl.Float64),
-            pl.col("transfers").cast(pl.Float64),
-            pl.col("latitude").cast(pl.Float64),
-            pl.col("longitude").cast(pl.Float64),
-        ])
-        .drop("georeference")
-    )
-    
-def fetch_and_write_month(url: str, where_clause: str, year: int, month: int) -> None:
-    """
-    Fetch a single month of data and write to Parquet.
-    Never updates the watermark — this is for backfill only.
-    Overwrites any existing incomplete file for this month.
-    """
-    from src.writer import write_partition_no_watermark
-    import os
-    from src.config import RAW_DATA_PATH
-    import polars as pl
+            pl.col("transit_mode", "station_complex_id", "station_complex", "borough",
+                   "payment_method", "fare_class_category").cast(pl.String),
+            pl.col(NUMERIC).cast(pl.Float64),
+        ))
+    return pl.concat(pages)
 
-    offset = 0
-    all_records = []
 
-    while True:
-        print(f"  Fetching rows {offset} to {offset + PAGE_SIZE}...")
-        records = fetch_page(offset, url, where_clause)
-        if not records:
-            break
-        all_records.extend(records)
-        offset += PAGE_SIZE
-        if len(records) < PAGE_SIZE:
-            break
-        time.sleep(0.5)
+def refresh_month(url, start, end, force=False):
+    where = f"transit_timestamp >= '{start}' and transit_timestamp < '{end}'"
+    count, latest = summary(url, where)
+    path = partition_path(start)
+    if not count or latest is None:
+        raise ValueError(f"Empty source month {start}")
+    if path.exists() and not force:
+        try:
+            local = pl.scan_parquet(path).select(
+                pl.len(), pl.col("transit_timestamp").max(), pl.struct(KEY).n_unique()
+            ).collect().row(0)
+            if local == (count, latest, count):
+                return latest
+        except pl.exceptions.PolarsError:
+            pass  # Replace unreadable partitions only after validating the download.
 
-    if not all_records:
-        print(f"  No records found for {year}/{month}")
-        return
+    frame = download(url, where, count)
+    times = frame["transit_timestamp"]
+    if (frame.height != count or times.max() != latest or times.min().date() < start
+            or latest.date() >= end or frame.select(KEY).null_count().row(0) != (0,) * len(KEY)
+            or frame.n_unique(KEY) != count):
+        raise ValueError(f"Incomplete or duplicate source data for {start}")
+    if frame.filter(~pl.col("ridership").is_finite() | (pl.col("ridership") < 0)
+                    | ~pl.col("transfers").is_between(0, pl.col("ridership"))
+                    | pl.col("ridership").is_null() | pl.col("transfers").is_null()).height:
+        raise ValueError(f"Invalid ridership for {start}")
+    if summary(url, where) != (count, latest):
+        raise ValueError(f"Source changed while reading {start}, retry")
+    with atomic_file(path) as tmp:
+        frame.write_parquet(tmp)
+    print(f"{start:%Y-%m}: wrote {count:,} rows")
+    return latest
 
-    print(f"  Processing {len(all_records)} records...")
-    df = pl.DataFrame(all_records)
-    df = clean(df)
 
-    # Write directly to the correct partition, overwriting any incomplete file
-    path = os.path.join(RAW_DATA_PATH, f"year={year}", f"month={month}")
-    os.makedirs(path, exist_ok=True)
-    filepath = os.path.join(path, "data.parquet")
-    df.write_parquet(filepath)
-    print(f"  Written {len(df)} rows to {filepath}")
+def sync(url, start, end, *, incremental=False, force=False):
+    """Exclusive end month. Revisit the checkpoint month and the month before it."""
+    if start.day != 1 or end.day != 1 or start >= end:
+        raise ValueError("Expected an increasing range of month boundaries")
+    mark = get_watermark() if incremental else None
+    previous = datetime.fromisoformat(mark) if mark else None
+    overlap = end
+    if previous:
+        overlap = (previous.date().replace(day=1) - timedelta(days=1)).replace(day=1)
+    while start < end:
+        stop = (start + timedelta(days=32)).replace(day=1)
+        latest = refresh_month(url, start, stop, force or start >= overlap)
+        if incremental and (not previous or latest > previous):
+            set_watermark(latest)
+            previous = latest
+        start = stop
