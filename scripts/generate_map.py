@@ -7,16 +7,17 @@ html = """<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MTA Subway Congestion Map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: -apple-system, sans-serif; background: #f8f8f8; }
+body { display:flex; flex-direction:column; height:100dvh; font-family: -apple-system, sans-serif; background: #f8f8f8; }
 #controls { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; background: white; border-bottom: 1px solid #e0e0e0; align-items: center; }
 #controls label { font-size: 13px; color: #666; }
 #controls select { font-size: 13px; padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; background: white; }
-#map { height: calc(100vh - 52px); }
+#map { flex:1; }
 #legend { position: absolute; bottom: 30px; left: 16px; z-index: 1000; background: white; padding: 10px 14px; border-radius: 8px; border: 1px solid #ddd; font-size: 12px; }
 .leg-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
 .dot { width: 10px; height: 10px; border-radius: 50%; }
@@ -25,11 +26,11 @@ body { font-family: -apple-system, sans-serif; background: #f8f8f8; }
 </head>
 <body>
 <div id="controls">
-  <span id="title">MTA Subway Congestion</span>
+  <span id="title">NYC station demand</span><nav style="font-size:14px"><a href="forecast.html">Planner</a> · <a href="animation.html">Playback</a> · <a href="https://github.com/zhou-ray/mta-congestion">Methods</a></nav>
   <label>Color by <select id="color-mode">
-    <option value="congestion">Congestion rate</option>
+    <option value="congestion">High-demand hours (2024)</option>
     <option value="drift">Drift (2023 to 2024)</option>
-    <option value="auc">Model AUC</option>
+    <option value="auc">ROC-AUC (2025–Mar 2026)</option>
   </select></label>
   <label>Borough <select id="borough-filter">
     <option value="all">All boroughs</option>
@@ -55,13 +56,14 @@ body { font-family: -apple-system, sans-serif; background: #f8f8f8; }
 </div>
 <div id="map"></div>
 <div id="legend">
-  <div style="font-weight:600;margin-bottom:6px;font-size:12px" id="leg-title">Congestion rate</div>
+  <div style="font-weight:600;margin-bottom:6px;font-size:12px" id="leg-title">High-demand hours (2024)</div>
   <div class="leg-row"><span class="dot" style="background:#185FA5"></span>Low</div>
   <div class="leg-row"><span class="dot" style="background:#EF9F27"></span>Medium</div>
   <div class="leg-row"><span class="dot" style="background:#E24B4A"></span>High</div>
 </div>
 <script>
-var STATIONS = """ + json.dumps(data) + """;
+function escapeName(name) { const el=document.createElement("span"); el.textContent=name; return el.innerHTML; }
+var STATIONS = """ + json.dumps(data).replace("<", "\\u003c") + """;
 
 function lerp(a, b, t) { return a + (b-a)*t; }
 
@@ -72,7 +74,7 @@ function getColor(s, mode) {
   } else if (mode === 'drift') {
     t = Math.min(1, Math.max(0, (s.drift + 0.10) / 0.22));
   } else {
-    t = Math.min(1, Math.max(0, 1 - (s.auc - 0.92) / 0.07));
+    t = Math.min(1, Math.max(0, (s.auc - 0.92) / 0.07));
   }
   var r, g, b;
   if (t < 0.5) {
@@ -101,8 +103,8 @@ function render() {
   var tier = document.getElementById('tier-filter').value;
   var lines = document.getElementById('lines-filter').value;
   document.getElementById('leg-title').textContent =
-    mode === 'congestion' ? 'Congestion rate' :
-    mode === 'drift' ? 'Drift 2023 to 2024' : 'Model AUC';
+    mode === 'congestion' ? 'High-demand hours (2024)' :
+    mode === 'drift' ? 'Drift 2023 to 2024' : 'ROC-AUC (2025–Mar 2026)';
 
   STATIONS.forEach(function(s) {
     if (borough !== 'all' && s.borough !== borough) return;
@@ -121,17 +123,17 @@ function render() {
       fillOpacity: 0.85
     }).addTo(map);
 
-    var drift = (s.drift >= 0 ? '+' : '') + (s.drift*100).toFixed(1) + '%';
+    var drift = (s.drift >= 0 ? '+' : '') + (s.drift*100).toFixed(1) + ' pp';
     var crate = (s.congestion_rate*100).toFixed(1) + '%';
     var auc = s.auc ? s.auc.toFixed(4) : 'N/A';
 
     m.bindPopup(
-      '<b style="font-size:13px">' + s.name + '</b>' +
+      '<b style="font-size:13px">' + escapeName(s.name) + '</b>' +
       '<table style="font-size:12px;margin-top:6px;border-collapse:collapse">' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Borough</td><td>' + s.borough + '</td></tr>' +
-      '<tr><td style="color:#888;padding:2px 8px 2px 0">Congestion rate</td><td>' + crate + '</td></tr>' +
+      '<tr><td style="color:#888;padding:2px 8px 2px 0">High-demand hours (2024)</td><td>' + crate + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Drift</td><td>' + drift + '</td></tr>' +
-      '<tr><td style="color:#888;padding:2px 8px 2px 0">Model AUC</td><td>' + auc + '</td></tr>' +
+      '<tr><td style="color:#888;padding:2px 8px 2px 0">ROC-AUC (2025–Mar 2026)</td><td>' + auc + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Lines</td><td>' + s.num_lines + '</td></tr>' +
       '<tr><td style="color:#888;padding:2px 8px 2px 0">Station tier</td><td>' + s.station_tier + ' / 4</td></tr>' +
       '</table>',

@@ -27,11 +27,11 @@ button[aria-pressed=true]{outline:2px solid #17374f;background:#ebf3fa}button:ho
 #summary b{display:block;font-size:18px}#suggest{margin-top:6px;color:#005e56}
 #warning{color:#9c3f12}footer{margin:22px 0}
 @media(max-width:640px){#days{grid-template-columns:repeat(4,1fr)}#chart{grid-template-columns:repeat(12,1fr);height:250px;grid-template-rows:1fr 1fr}section,form{padding:14px}#show{width:100%}}
-</style>
+nav a{color:inherit} nav{margin-top:12px}</style>
 <main>
 <header><small>NEW YORK CITY &nbsp; / &nbsp; HISTORICAL RIDERSHIP</small>
 <h1>Station busyness planner</h1>
-<p id="intro"></p><small>All times are New York time. Holidays, disruptions and special events can change travel patterns.</small></header>
+<p id="intro"></p><small>All times are New York time. Holidays, disruptions and special events can change travel patterns.</small><nav style="font-size:14px"><a href="map.html">Station map</a> · <a href="animation.html">Playback</a> · <a href="https://github.com/zhou-ray/mta-congestion">Methods</a></nav></header>
 <form id="form">
 <label>Station<input id="station" type="search" required list="options" value="" placeholder="Search by station" autocomplete="off"></label>
 <datalist id="options"></datalist>

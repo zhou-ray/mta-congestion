@@ -8,12 +8,13 @@ html = """<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>NYC Subway Congestion Animation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC station entries Animation</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: -apple-system, sans-serif; background: #f5f5f5; display: flex; flex-direction: column; height: 100vh; }
+body { font-family: -apple-system, sans-serif; background: #f5f5f5; display: flex; flex-direction: column; height: 100dvh; }
 #header { background: white; border-bottom: 1px solid #e0e0e0; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 #header h1 { font-size: 14px; font-weight: 600; color: #222; margin-right: 4px; }
 .ctrl-group { display: flex; align-items: center; gap: 6px; }
@@ -34,19 +35,19 @@ button.active { background: #222; color: white; border-color: #222; }
 <body>
 
 <div id="header">
-  <h1>NYC Subway Congestion</h1>
+  <h1>NYC station entries</h1><nav style="font-size:14px"><a href="forecast.html">Planner</a> · <a href="map.html">Station map</a> · <a href="https://github.com/zhou-ray/mta-congestion">Methods</a></nav>
   <div class="ctrl-group">
     <span class="ctrl-label">Mode</span>
     <select id="mode-select">
-      <option value="daily">24h weekday average</option>
+      <option value="daily">2025 weekday average</option>
       <option value="week">Week of Oct 6-12 2025</option>
     </select>
   </div>
   <div class="ctrl-group">
     <span class="ctrl-label">Show</span>
     <select id="show-select">
-      <option value="ridership">Raw ridership</option>
-      <option value="congestion">Congestion level</option>
+      <option value="ridership">Entry gradient</option>
+      <option value="congestion">Entry bands</option>
     </select>
   </div>
   <div class="ctrl-group">
@@ -105,7 +106,7 @@ button.active { background: #222; color: white; border-color: #222; }
   <span id="frame-label">1 / 24</span>
 </div>
 
-<div id="legend">
+<div id="legend"><div>2025 weekday scale · P95 cap</div>
   <div style="font-weight:600;margin-bottom:5px;font-size:11px" id="leg-title">Ridership level</div>
   <div class="leg-row"><span class="dot" style="background:#1a9641"></span>Very low</div>
   <div class="leg-row"><span class="dot" style="background:#a6d96a"></span>Low</div>
@@ -115,7 +116,8 @@ button.active { background: #222; color: white; border-color: #222; }
 </div>
 
 <script>
-var DATA = """ + json.dumps(data) + """;
+function escapeName(name) { const el=document.createElement("span"); el.textContent=name; return el.innerHTML; }
+var DATA = """ + json.dumps(data).replace("<", "\\u003c") + """;
 
 var DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var weekTimestamps = Object.keys(DATA.week).sort();
@@ -247,10 +249,11 @@ function animateToFrame(frame) {
     t = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
 
     Object.keys(markers).forEach(function(s) {
-      if (!passesFilter(s)) {
-        markers[s].setStyle({ fillOpacity: 0, opacity: 0 });
+      if (!frameData[s] || !passesFilter(s)) {
+        markers[s].remove();
         return;
       }
+      if (!map.hasLayer(markers[s])) markers[s].addTo(map);
       var from = startValues[s] || 0;
       var to = targets[s] || 0;
       var n = lerp(from, to, t);
@@ -266,7 +269,7 @@ function animateToFrame(frame) {
       var d = frameData[s];
       if (d) {
         markers[s].setPopupContent(
-          '<b style="font-size:12px">' + s + '</b>' +
+          '<b style="font-size:12px">' + escapeName(s) + '</b>' +
           '<br><span style="font-size:11px;color:#888">Ridership: </span>' +
           '<span style="font-size:11px">' + Math.round(d.r).toLocaleString() + '</span>'
         );
@@ -297,7 +300,7 @@ function getTimeLabel(frame) {
     return 'Weekday average — ' + h12 + ':00 ' + ampm;
   } else {
     var ts = weekTimestamps[frame];
-    var d = new Date(ts);
+    var d = new Date(ts.replace(' ', 'T'));
     var day = DAY_NAMES[d.getDay() === 0 ? 6 : d.getDay()-1];
     var h = d.getHours();
     var ampm = h < 12 ? 'AM' : 'PM';
@@ -364,7 +367,7 @@ document.getElementById('mode-select').addEventListener('change', function() {
 document.getElementById('show-select').addEventListener('change', function() {
   showMode = this.value;
   document.getElementById('leg-title').textContent =
-    showMode === 'ridership' ? 'Ridership level' : 'Congestion level';
+    showMode === 'ridership' ? 'Ridership level' : 'Entry bands';
   animateToFrame(currentFrame);
 });
 ['borough-filter','tier-filter','lines-filter','line-filter'].forEach(function(id) {
