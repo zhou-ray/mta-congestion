@@ -107,6 +107,7 @@ class StationTest(unittest.TestCase):
         stations = build_station_features()
         sid = stations.iloc[0].station_complex_id
         df = pd.DataFrame({"station_complex_id": [sid]*3, "ridership": [1, 2, 9],
+                           "transit_timestamp": pd.date_range("2024-01-01", periods=3, freq="h"),
                            "station_complex": ["old", "old", "new"]})
         merged = merge_station_features(df, stations)
         self.assertFalse(merged.station_tier.isna().any())

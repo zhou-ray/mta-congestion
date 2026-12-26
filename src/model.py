@@ -105,3 +105,13 @@ def load_thresholds(filename: str = 'congestion_thresholds.pkl') -> dict:
     path = os.path.join(MODELS_PATH, filename)
     with open(path, 'rb') as f:
         return pickle.load(f)
+
+BUNDLE = "retrospective.pkl"
+
+
+def load_bundle():
+    """Keep fitted feature state and the matching classifier together."""
+    try:
+        return load_model(BUNDLE)
+    except FileNotFoundError as exc:
+        raise FileNotFoundError("Run python -m scripts.train to build the retrospective model") from exc

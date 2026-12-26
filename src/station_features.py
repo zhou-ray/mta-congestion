@@ -51,33 +51,25 @@ def get_terminal_stations() -> set:
     }
 
 
-def build_station_features() -> pd.DataFrame:
-    """
-    Build a DataFrame of static station-level features.
-    One row per station.
-    """
-    import json as _json
-    import os as _os
+TRAIN = ("2023-01-01", "2024-01-01")
 
-    json_path = _os.path.join(
-        _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
-        'data', 'station_features.json'
-    )
 
-    if _os.path.exists(json_path):
-        with open(json_path) as f:
-            records = _json.load(f)
-        df = pd.DataFrame(records)
-        df['station_tier'] = df['station_tier'].astype(int)
-        print(f"Built features for {len(df)} stations")
-        print(f"\nStation tier distribution:")
-        print(df['station_tier'].value_counts().sort_index())
-        print(f"\nLines range: {df['num_lines'].min()} to {df['num_lines'].max()}")
-        print(f"\nTerminal stations found: {df['is_terminal'].sum()}")
-        return df
+def build_station_features():
+    """Read the legacy public planner metadata, never used for classifier fitting."""
+    import json
+    from pathlib import Path
 
+    path = Path(__file__).resolve().parents[1] / "data/station_features.json"
+    return pd.DataFrame(json.loads(path.read_text()))
+
+
+def fit_station_features():
+    """Fit station attributes and 80th percentiles only on 2023 observations."""
+    # Missing spring hours and ambiguous fall hours have no unique UTC instant.
+    from src.features import ZONE
+    hours = pd.date_range(*TRAIN, freq="h", inclusive="left")
+    invalid = hours[hours.tz_localize(ZONE, ambiguous="NaT", nonexistent="NaT").isna()]
     conn = get_connection()
-
     # Get base station info and historical ridership stats
     station_df = conn.execute("""
         SELECT
@@ -87,7 +79,7 @@ def build_station_features() -> pd.DataFrame:
             AVG(hourly_ridership) as avg_ridership,
             STDDEV(hourly_ridership) as std_ridership,
             MAX(hourly_ridership) as max_ridership,
-            COUNT(DISTINCT DATE_TRUNC('month', transit_timestamp)) as months_of_data
+            quantile_cont(hourly_ridership, 0.8) AS cutoff
         FROM (
             SELECT
                 any_value(station_complex) AS station_complex,
@@ -96,11 +88,12 @@ def build_station_features() -> pd.DataFrame:
                 transit_timestamp,
                 SUM(ridership) as hourly_ridership
             FROM ridership
-            WHERE year IN (2023, 2024)
+            WHERE transit_timestamp >= ? AND transit_timestamp < ?
+              AND transit_timestamp NOT IN (SELECT unnest(?))
             GROUP BY station_complex_id, borough, transit_timestamp
         ) hourly
         GROUP BY station_complex_id, borough
-    """).df()
+    """, [*TRAIN, invalid.to_pydatetime().tolist()]).df()
 
     # Extract number of lines from station name
     station_df['num_lines'] = station_df['station_complex'].apply(extract_num_lines)
@@ -124,13 +117,8 @@ def build_station_features() -> pd.DataFrame:
         labels=[1, 2, 3, 4]  # 1=smallest, 4=largest
     ).astype(int)
 
-    print(f"Built features for {len(station_df)} stations")
-    print(f"\nStation tier distribution:")
-    print(station_df['station_tier'].value_counts().sort_index())
-    print(f"\nLines range: {station_df['num_lines'].min()} to {station_df['num_lines'].max()}")
-    print(f"\nTerminal stations found: {station_df['is_terminal'].sum()}")
-
-    return station_df
+    thresholds = dict(zip(station_df.station_complex_id, station_df.pop("cutoff")))
+    return station_df, thresholds
 
 
 def merge_station_features(df: pd.DataFrame, station_df: pd.DataFrame) -> pd.DataFrame:

@@ -80,7 +80,7 @@ Evaluation + Forecast Tool
 Hour, day of week, month, week of year, weekend flag, shoulder day flag (Mon/Fri), one-hot day encoding, cyclical sin/cos encoding for hour and month. Cyclical encoding ensures the model understands hour 23 and hour 0 are adjacent rather than 23 units apart.
 
 **Lag features (6)**
-Per-station lag at 1 hour, 24 hours (same hour yesterday), and 168 hours (same hour last week). Rolling 24h and 168h mean and standard deviation. All computed with groupby(station) to prevent cross-station data leakage. Rolling windows use shift(1) to ensure only past values are included.
+Station lags use exact elapsed times of 1, 24 and 168 hours. Rolling means cover the preceding 24 and 168 hours, with standard deviation over 24 hours. See [time and split rules](DATA.md#retrospective-classifier) for missing observations and daylight saving.
 
 **Holiday features (6)**
 Federal holidays, holiday eve, day after holiday, NYC Marathon (first Sunday of November), Thanksgiving Eve, pre-Thanksgiving Saturday. NYC-specific events added beyond the federal calendar to capture local transit patterns.
@@ -92,7 +92,7 @@ Number of lines serving the station (extracted from station name), terminal flag
 
 ## Target Variable
 
-Binary classification: `is_congested = 1` if ridership 2 hours ahead exceeds the station's 80th percentile threshold.
+Binary classification: `is_congested = 1` if ridership 2 hours ahead reaches or exceeds the station's 80th percentile threshold.
 
 - **Per-station threshold** normalizes for scale differences across stations
 - **Threshold computed on training data only** to prevent label leakage
@@ -219,6 +219,7 @@ PYTHONPATH=. python scripts/ingest_2025.py
 ### Train the model
 
 ```bash
+# Writes data/models/retrospective.pkl for evaluation only
 PYTHONPATH=. python scripts/train.py
 ```
 

@@ -3,11 +3,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import os
-from src.query import get_hourly_ridership
-from src.features import add_time_features, add_lag_features, drop_nulls, add_holiday_features
-from src.station_features import build_station_features, merge_station_features
-from src.model import load_model, load_thresholds, prepare_features, FEATURE_COLS
-from src.features import add_congestion_label, compute_congestion_thresholds
+from src.dataset import TRAIN, VALIDATION, EVALUATION, dataset
+from src.station_features import build_station_features
+from src.model import load_bundle, prepare_features, FEATURE_COLS
+
 
 OUTPUT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'visualizations')
 os.makedirs(OUTPUT_PATH, exist_ok=True)
@@ -18,72 +17,21 @@ def display_names():
 
 DAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
+def load_period(period):
+    fitted = load_bundle()
+    return dataset(period, fitted["stations"], fitted["thresholds"])
+
+
 def load_2025_eval_data():
-    """Load 2025+ data with actual congestion labels for comparison visualizations."""
-    import gc
-    print("Loading 2025 evaluation data...")
-    station_df = build_station_features()
-    thresholds = load_thresholds()
-    model = load_model('global_congestion_model.pkl')
+    frame = load_period(EVALUATION)
+    X, y = prepare_features(frame)
+    frame["predicted_prob"] = load_bundle()["model"].predict_proba(X)[:, 1]
+    frame["actual"] = y
+    return frame
 
-    months = pd.date_range(start='2025-01-01', end='2026-02-01', freq='MS')
-    all_dfs = []
-
-    for month_start in months:
-        month_end = month_start + pd.offsets.MonthEnd(1)
-        month_end_str = (month_end + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
-        month_start_str = month_start.strftime('%Y-%m-%d')
-        print(f"  {month_start_str}...")
-
-        df = get_hourly_ridership(start=month_start_str, end=month_end_str)
-        if df.empty:
-            continue
-        df = add_time_features(df)
-        df = add_lag_features(df)
-        df = drop_nulls(df)
-        df = add_holiday_features(df)
-        df = merge_station_features(df, station_df)
-        all_dfs.append(df)
-        gc.collect()
-
-    full_df = pd.concat(all_dfs, ignore_index=True)
-    full_df = full_df.sort_values(['station_complex_id', 'transit_timestamp']).reset_index(drop=True)
-    full_df = add_congestion_label(full_df, horizon=2, precomputed_thresholds=thresholds)
-
-    X, y = prepare_features(full_df)
-    full_df['predicted_prob'] = model.predict_proba(X)[:, 1]
-    full_df['predicted'] = model.predict(X)
-    full_df['actual'] = y.values
-
-    print(f"  Loaded {len(full_df):,} rows across {full_df['station_complex_id'].nunique()} stations")
-    return full_df
 
 def load_2024_data():
-    """Load and prepare 2024 validation data for visualizations."""
-    print("Loading 2024 data...")
-    station_df = build_station_features()
-    months = pd.date_range(start='2024-01-01', end='2024-12-01', freq='MS')
-    all_dfs = []
-
-    for month_start in months:
-        month_end = month_start + pd.offsets.MonthEnd(1)
-        month_end_str = (month_end + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
-        month_start_str = month_start.strftime('%Y-%m-%d')
-        print(f"  {month_start_str}...")
-        df = get_hourly_ridership(start=month_start_str, end=month_end_str)
-        df = add_time_features(df)
-        df = add_lag_features(df)
-        df = drop_nulls(df)
-        df = add_holiday_features(df)
-        df = merge_station_features(df, station_df)
-        all_dfs.append(df)
-
-    full_df = pd.concat(all_dfs, ignore_index=True)
-    full_df = full_df.sort_values(['station_complex_id', 'transit_timestamp']).reset_index(drop=True)
-
-    thresholds = load_thresholds()
-    full_df = add_congestion_label(full_df, horizon=2, precomputed_thresholds=thresholds)
-    return full_df
+    return load_period(VALIDATION)
 
 
 def plot_congestion_heatmap(df: pd.DataFrame):
@@ -122,27 +70,7 @@ def plot_drift_chart(df: pd.DataFrame):
 
     # Load 2023 data for comparison
     print("  Loading 2023 data for drift comparison...")
-    station_df = build_station_features()
-    months_2023 = pd.date_range(start='2023-01-01', end='2023-12-01', freq='MS')
-    all_2023 = []
-
-    for month_start in months_2023:
-        month_end = month_start + pd.offsets.MonthEnd(1)
-        month_end_str = (month_end + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
-        month_start_str = month_start.strftime('%Y-%m-%d')
-        df_m = get_hourly_ridership(start=month_start_str, end=month_end_str)
-        df_m = add_time_features(df_m)
-        df_m = add_lag_features(df_m)
-        df_m = drop_nulls(df_m)
-        df_m = add_holiday_features(df_m)
-        df_m = merge_station_features(df_m, station_df)
-        all_2023.append(df_m)
-
-    df_2023 = pd.concat(all_2023, ignore_index=True)
-    thresholds = load_thresholds()
-    df_2023 = add_congestion_label(df_2023, horizon=2, precomputed_thresholds=thresholds)
-
-    # Compute drift
+    df_2023 = load_period(TRAIN)
     rate_2023 = df_2023.groupby('station_complex_id')['is_congested'].mean()
     rate_2024 = df.groupby('station_complex_id')['is_congested'].mean()
     drift = (rate_2024 - rate_2023).dropna().sort_values()
@@ -182,7 +110,7 @@ def plot_feature_importance():
     """
     print("Plotting feature importance...")
 
-    model = load_model('global_congestion_model.pkl')
+    model = load_bundle()["model"]
     importance = model.get_booster().get_score(importance_type='gain')
     importance_df = pd.DataFrame({
         'feature': list(importance.keys()),
@@ -252,7 +180,7 @@ def plot_borough_performance(df: pd.DataFrame):
     """
     print("Plotting borough performance...")
 
-    model = load_model('global_congestion_model.pkl')
+    model = load_bundle()["model"]
     X, y = prepare_features(df)
     df_eval = df.copy()
     df_eval['predicted_prob'] = model.predict_proba(X)[:, 1]
@@ -321,7 +249,7 @@ def export_station_map_data(df: pd.DataFrame):
     """
     print("Exporting station map data...")
 
-    model = load_model('global_congestion_model.pkl')
+    model = load_bundle()["model"]
     X, y = prepare_features(df)
     df_eval = df.copy()
     df_eval['predicted_prob'] = model.predict_proba(X)[:, 1]
@@ -343,25 +271,8 @@ def export_station_map_data(df: pd.DataFrame):
         GROUP BY station_complex_id
     """).df()
 
-    # Load 2023 data for drift
-    station_df = build_station_features()
-    months_2023 = pd.date_range(start='2023-01-01', end='2023-12-01', freq='MS')
-    all_2023 = []
-    for month_start in months_2023:
-        month_end = month_start + pd.offsets.MonthEnd(1)
-        month_end_str = (month_end + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
-        month_start_str = month_start.strftime('%Y-%m-%d')
-        df_m = get_hourly_ridership(start=month_start_str, end=month_end_str)
-        df_m = add_time_features(df_m)
-        df_m = add_lag_features(df_m)
-        df_m = drop_nulls(df_m)
-        df_m = add_holiday_features(df_m)
-        df_m = merge_station_features(df_m, station_df)
-        all_2023.append(df_m)
-    df_2023 = pd.concat(all_2023, ignore_index=True)
-    thresholds = load_thresholds()
-    df_2023 = add_congestion_label(df_2023, horizon=2, precomputed_thresholds=thresholds)
-
+    station_df = load_bundle()["stations"]
+    df_2023 = load_period(TRAIN)
     rate_2023 = df_2023.groupby('station_complex_id')['is_congested'].mean()
     rate_2024 = df_eval.groupby('station_complex_id')['is_congested'].mean()
     drift = (rate_2024 - rate_2023).dropna()
@@ -558,55 +469,12 @@ def export_animation_data():
     print(f"  Week: {len(week_out)} timestamps x ~{len(week_raw) // max(len(week_out),1)} stations")
     
 def plot_predicted_vs_actual_by_hour(df: pd.DataFrame):
-    print("Plotting predicted vs actual by hour...")
-
-    # Normalize ridership per station first
-    df = df.copy()
-    df['ridership_norm'] = df.groupby('station_complex_id')['ridership'].transform(
-        lambda x: (x - x.min()) / (x.max() - x.min() + 1e-6)
-    )
-
-    hourly = df.groupby('hour').agg(
-        predicted=('predicted_prob', 'mean'),
-        actual=('ridership_norm', 'mean')
-    ).reset_index()
-
-    # Scale predicted to same range as actual for visual comparison
-    pred_min, pred_max = hourly['predicted'].min(), hourly['predicted'].max()
-    act_min, act_max = hourly['actual'].min(), hourly['actual'].max()
-    hourly['predicted_scaled'] = (hourly['predicted'] - pred_min) / (pred_max - pred_min) * (act_max - act_min) + act_min
-
-    fig, ax = plt.subplots(figsize=(12, 5))
-    ax.plot(hourly['hour'], hourly['predicted_scaled'], color='#185FA5',
-            linewidth=2.5, marker='o', markersize=5, label='Predicted pattern (scaled)')
-    ax.plot(hourly['hour'], hourly['actual'], color='#E24B4A',
-            linewidth=2.5, marker='o', markersize=5, label='Actual ridership pattern', linestyle='--')
-
-    ax.set_xticks(range(24))
-    ax.set_xticklabels([f'{h}:00' for h in range(24)], rotation=45, ha='right', fontsize=8)
-    ax.set_ylabel('Normalized score', fontsize=11)
-    ax.set_title('Model correctly identifies AM and PM rush hours — predictions lead actual by ~2 hours\n'
-             'Predicted pattern vs actual ridership by hour of day — 2025+',
-             fontsize=11, pad=15)
-    ax.legend(fontsize=10)
-    ax.grid(axis='y', alpha=0.3)
-    ax.annotate('2-hour prediction\nhorizon offset',
-            xy=(7, 0.21), xytext=(9, 0.32),
-            arrowprops=dict(arrowstyle='->', color='gray'),
-            fontsize=9, color='gray')
-
-    # Annotate the peaks
-    peak_pred = hourly['predicted_scaled'].idxmax()
-    peak_act = hourly['actual'].idxmax()
-    ax.annotate(f'Predicted peak: {hourly["hour"][peak_pred]}:00',
-                xy=(hourly['hour'][peak_pred], hourly['predicted_scaled'][peak_pred]),
-                xytext=(hourly['hour'][peak_pred] + 1, hourly['predicted_scaled'][peak_pred] + 0.01),
-                fontsize=9, color='#185FA5')
-    ax.annotate(f'Actual peak: {hourly["hour"][peak_act]}:00',
-                xy=(hourly['hour'][peak_act], hourly['actual'][peak_act]),
-                xytext=(hourly['hour'][peak_act] + 1, hourly['actual'][peak_act] - 0.02),
-                fontsize=9, color='#E24B4A')
-
+    hourly = df.groupby(df["target_timestamp"].dt.hour)[["predicted_prob", "actual"]].mean()
+    ax = hourly.plot(marker="o", figsize=(12, 5), xticks=range(24))
+    ax.set_xlabel("Target hour in New York")
+    ax.set_ylabel("Fraction of station-hours")
+    ax.legend(["Mean predicted probability", "Observed congestion rate"])
+    ax.set_title("Two-hour forecasts and observed congestion by target hour")
     plt.tight_layout()
     path = os.path.join(OUTPUT_PATH, '6_predicted_vs_actual_hour.png')
     plt.savefig(path, dpi=150, bbox_inches='tight')
