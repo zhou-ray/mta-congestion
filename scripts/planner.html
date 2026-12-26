@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC station busyness planner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f7;color:#182738;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1020px;margin:auto;padding:32px 18px}
+h1,h2,p{margin:0 0 10px}h1{letter-spacing:-.04em;font-size:clamp(26px,5vw,42px)}
+h2{font-size:20px;line-height:1.25}small,footer{color:#506375;font-size:13px}
+header{border-top:6px solid #18344c;padding-top:15px}
+section,form{background:white;padding:20px;border-radius:12px;margin:18px 0}
+form{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+label{font-weight:600;font-size:14px;flex:1;min-width:130px}
+label:first-child{flex:3;min-width:min(300px,100%)}
+input,button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #bac7d1;background:white;border-radius:7px}
+input,select,#show{width:100%;height:44px;padding:8px;margin-top:5px;min-width:0}
+#show{width:auto;background:#17374f;color:white;padding-inline:20px}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
+#days button{padding:9px 0;font-size:13px}#days b{display:block;font-size:18px}
+button[aria-pressed=true]{outline:2px solid #17374f;background:#ebf3fa}button:hover{background:#ebf3fa}
+#chart{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:168px;margin:14px 0}
+#chart button{height:100%;padding:0 2px;border:0;display:flex;flex-direction:column;justify-content:end;align-items:center;font-size:12px}
+#chart i{width:100%;border-radius:3px 3px 0 0;margin-bottom:6px}
+#summary{background:#f3f6f9;padding:14px;border-radius:8px}
+#summary b{display:block;font-size:18px}#suggest{margin-top:6px;color:#005e56}
+#warning{color:#9c3f12}footer{margin:22px 0}
+@media(max-width:640px){#days{grid-template-columns:repeat(4,1fr)}#chart{grid-template-columns:repeat(12,1fr);height:250px;grid-template-rows:1fr 1fr}section,form{padding:14px}#show{width:100%}}
+</style>
+<main>
+<header><small>NEW YORK CITY &nbsp; / &nbsp; HISTORICAL RIDERSHIP</small>
+<h1>Station busyness planner</h1>
+<p id="intro"></p><small>All times are New York time. Holidays, disruptions and special events can change travel patterns.</small></header>
+<form id="form">
+<label>Station<input id="station" type="search" required list="options" value="" placeholder="Search by station" autocomplete="off"></label>
+<datalist id="options"></datalist>
+<label>Travel date<input type="date" id="date" required></label>
+<label>Hour beginning<select id="hour"></select></label>
+<button id="show">Compare times</button></form>
+<p id="warning" role="alert"></p>
+<div id="results" hidden>
+<section><h2 id="name"></h2><p id="threshold"></p>
+<small id="comparison"></small><div id="days"></div></section>
+<section><h2 id="title"></h2><small>Select an hour to see how often entries reached the busy threshold. Taller bars mean a higher historical frequency.</small>
+<div id="chart"></div>
+<div id="summary" aria-live="polite"><b id="rate"></b><div id="sample"></div><div id="suggest"></div></div>
+</section></div>
+<footer id="note"></footer>
+</main>
+<script>
+const data = /*PROFILE*/;
+const el = id => document.getElementById(id);
+const stations = Object.values(data.stations).sort((a,b)=>a.name.localeCompare(b.name));
+const dates = Object.keys(data.days);
+const ny = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+const today = ny.format(new Date());
+const available = dates.filter(d=>d>=today).slice(0,90);
+const format = (d,opts) => new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{...opts,timeZone:'UTC'});
+const time = h => (h%12||12)+(h<12?' AM':' PM');
+const pct = p => p==null?'—':Number((100*p).toFixed(1))+'%';
+function slot(station,day,h){
+  const info=data.days[day], [hits,n]=station.slots[info.weekday*24+h];
+  const clock=info.skip.includes(h);
+  return {hits,n,clock,p:clock||n<data.minimum?null:hits/n};
+}
+function bestHour(values,h,minHour=0){
+  let best=h;
+  if(values[h]==null) return h;
+  for(const delta of [-1,1,-2,2]){
+    const k=h+delta;
+    if(k>=minHour && k<24 && values[k]!=null && values[k]<values[best]) best=k;
+  }
+  return best;
+}
+function display(station,day,h){
+  el('date').value=day;
+  el('hour').value=h;
+  el('results').hidden=false;
+  el('name').textContent=station.name+' · '+station.borough;
+  el('threshold').textContent='Busy hours had at least '+Math.ceil(station.threshold).toLocaleString('en-US')+' entries here, based on the station’s 2023 80th percentile.';
+  el('comparison').textContent='How often was it busy at '+time(h)+' on the corresponding weekday?';
+  const start=Math.max(0, Math.min(available.indexOf(day),available.length-14));
+  el('days').replaceChildren();
+  for(const d of available.slice(start,start+14)){
+    const b=document.createElement('button');
+    b.textContent=format(d,{weekday:'short',month:'short',day:'numeric'});
+    const stat=document.createElement('b');
+    stat.textContent=pct(slot(station,d,h).p);
+    b.append(stat);
+    b.setAttribute('aria-pressed',d===day);
+    b.onclick=()=>display(station,d,h);
+    el('days').append(b);
+  }
+  el('title').textContent=format(day,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const hours=Array.from({length:24},(_,i)=>slot(station,day,i));
+  el('chart').replaceChildren();
+  hours.forEach(({p},i)=>{
+    const b=document.createElement('button'), bar=document.createElement('i');
+    b.setAttribute('aria-pressed',i===h);
+    b.title=time(i)+' · '+(p==null?'Unavailable':pct(p));
+    b.setAttribute('aria-label',b.title);
+    bar.style.height=(p==null?3:Math.max(2,p*80))+'%';
+    bar.style.background=p==null?'#c5cdd5':p>=.6?'#b54c21':p>=.3?'#bd8315':'#087970';
+    b.append(bar,String(i).padStart(2,'0'));
+    b.onclick=()=>display(station,day,i);
+    el('chart').append(b);
+  });
+  const {p,hits,n,clock}=hours[h];
+  el('rate').textContent=time(h)+' · '+(p==null?'Unavailable':pct(p)+' historically busy');
+  el('sample').textContent=clock?'Clock change. This hour is skipped or repeated.':
+    p==null?'Fewer than '+data.minimum+' comparable observations.':
+    hits+' of '+n+' observed '+format(day,{weekday:'long'})+'s at this hour in '+data.year+' reached the threshold.';
+  const nowHour=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:'America/New_York'}).format(new Date()));
+  const first=day===today?nowHour:0;
+  const best=bestHour(hours.map(x=>x.p),h,first);
+  el('suggest').textContent=p==null?'':h<first?'This hour has passed in New York.':
+    best===h?'No lower rate among available hours within two hours on this date.':
+    'Lower historical rate within two hours · '+time(best)+' ('+pct(hours[best].p)+')';
+}
+for(const s of stations) el('options').append(new Option(s.name,s.name));
+for(let h=0;h<24;h++) el('hour').append(new Option(time(h),h));
+el('hour').value=8;
+el('intro').textContent='Compare historical busy-hour frequencies across '+stations.length+' stations using '+data.year+' entry counts. Percentages describe past hours. Live crowds and conditions on a specific day can differ.';
+el('note').textContent='Calendar built '+data.generated+' · Reference year '+data.year+' · MTA hourly station entries across all lines. The same weekday and hour use the same history. Missing observations are excluded.';
+el('form').onsubmit=e=>{
+  e.preventDefault();
+  const q=el('station').value.trim().toLowerCase();
+  const matches=stations.filter(s=>s.name.toLowerCase().includes(q));
+  const station=matches.find(s=>s.name.toLowerCase()===q)||(matches.length===1?matches[0]:null);
+  el('results').hidden=true;
+  el('warning').textContent='';
+  if(!station){el('warning').textContent=matches.length?'Choose a specific station from the list.':'Station not found.';return;}
+  if(!available.includes(el('date').value)){el('warning').textContent='Select an available date.';return;}
+  el('station').value=station.name;
+  display(station,el('date').value,Number(el('hour').value));
+};
+if(available.length){
+  el('date').min=available[0]; el('date').max=available.at(-1);
+  el('date').value=available.slice(1).find(d=>data.days[d].weekday<5)||available[0];
+  el('station').value=data.stations['610']?.name||stations[0].name;
+  el('form').requestSubmit();
+}else{
+  el('warning').textContent='This calendar has expired. Please check back after the next refresh.';
+  el('show').disabled=true;
+}
+</script>
+</html>

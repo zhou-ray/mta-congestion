@@ -1,48 +1,23 @@
-  name: Update Forecast
-
-  on:
-    schedule:
-      - cron: '0 6 * * 1'  # Every Monday at 6am UTC
-    workflow_dispatch:       # Allow manual trigger from GitHub UI
-
-  permissions:
-    contents: write
-
-  env:
-    FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
-  jobs:
-    update:
-      runs-on: ubuntu-latest
-
-      steps:
-        - name: Checkout repo
-          uses: actions/checkout@v4
-
-        - name: Set up Python
-          uses: actions/setup-python@v5
-          with:
-            python-version: '3.12'
-
-        - name: Install system dependencies
-          run: sudo apt-get install -y libgomp1
-
-        - name: Install Python dependencies
-          run: pip install -r requirements.txt
-
-        - name: Create .env file
-          run: echo "SOCRATA_APP_TOKEN=${{ secrets.SOCRATA_APP_TOKEN }}" > .env
-
-        - name: Run forecast
-          run: PYTHONPATH=. python scripts/forecast.py
-
-        - name: Generate forecast tool
-          run: PYTHONPATH=. python scripts/generate_forecast_tool.py
-
-        - name: Commit and push updated files
-          run: |
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add visualizations/forecast.html visualizations/forecast_data.json
-            git diff --staged --quiet || git commit -m "chore: update forecast $(date +%Y-%m-%d)"
-            git push
+name: Refresh planner calendar
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/generate_forecast_tool.py
+      - name: Publish updated calendar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add visualizations/forecast.html
+          git diff --staged --quiet || git commit -m "chore: refresh planner calendar $(date +%F)"
+          git push
