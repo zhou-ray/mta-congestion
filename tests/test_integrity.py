@@ -37,6 +37,25 @@ class IngestionTest(unittest.TestCase):
     def run_sync(self):
         fetcher.sync("mock", self.start, self.end, incremental=True)
 
+    def test_unchanged_month_needs_only_summary(self):
+        self.run_sync()
+        with patch.object(fetcher, "download", side_effect=AssertionError("Unneeded download")):
+            fetcher.sync("mock", self.start, self.end)
+
+    def test_incremental_overlap_only(self):
+        from datetime import datetime
+        writer.set_watermark(datetime(2025, 11, 30, 23))
+        with patch.object(fetcher, "refresh_month", return_value=datetime(2025, 12, 31, 23)) as run:
+            fetcher.sync("mock", self.start, date(2026, 1, 1), incremental=True)
+        self.assertEqual([call.args[1].month for call in run.call_args_list if call.args[3]],
+                         [10, 11, 12])
+
+    def test_unreadable_month_is_replaced(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_bytes(b"truncated")
+        fetcher.sync("mock", self.start, self.end)
+        self.assertEqual(pl.read_parquet(self.path).height, 2)
+
     def test_replay_and_correction(self):
         self.run_sync()
         self.run_sync()

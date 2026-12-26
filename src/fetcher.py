@@ -49,11 +49,11 @@ def refresh_month(url, start, end, force=False):
     if path.exists() and not force:
         try:
             local = pl.scan_parquet(path).select(
-                pl.len(), pl.col("transit_timestamp").max(), pl.struct(KEY).n_unique()
+                pl.len(), pl.col("transit_timestamp").max(), pl.struct(KEY).n_unique().alias("unique_keys")
             ).collect().row(0)
             if local == (count, latest, count):
                 return latest
-        except pl.exceptions.PolarsError:
+        except (pl.exceptions.ComputeError, pl.exceptions.ColumnNotFoundError, pl.exceptions.SchemaError):
             pass  # Replace unreadable partitions only after validating the download.
 
     frame = download(url, where, count)
