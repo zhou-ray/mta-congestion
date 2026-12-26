@@ -10,7 +10,7 @@ All 1,157 dates appear. The two system-wide missing hours coincide with spring c
 
 [Monthly comparison](source_counts.csv) uses count(*) on the two configured MTA endpoints with inclusive month starts and exclusive next-month starts, capped at March 3, 2026. The source reported 85,057,316 rows. Counts differ in every month. This comparison cannot distinguish source revisions from historical ingestion errors. Keep the snapshot separate from later source refreshes. No earlier local partitions were found. A public query returned data from January 2020.
 
-The public planner model and its numerical feature values are unchanged. The saved thresholds, lookup and station metadata were rekeyed by exact historical names against the local ID columns. All three cover the same 428 IDs. Display names use the last available observation. Refreshing raw files alone does not refit artifacts. See the [corrected evaluation and legacy replays](results/retrospective/README.md).
+The legacy model and numerical feature values remain available for replay. The saved thresholds, lookup and station metadata were rekeyed by exact historical names against the local ID columns. All three cover the same 428 IDs. Display names use the last available observation. Refreshing raw files alone does not refit artifacts. See the [corrected evaluation and legacy replays](results/retrospective/README.md).
 
 ## Running from the project root
 
@@ -24,11 +24,11 @@ Both commands are read-only with respect to project data. The audit requires loc
 
 Backfill defaults to 2023–24. For earlier data use backfill(2020, 2022) from scripts.backfill. The current feed starts in 2025. Both paths check monthly counts, latest timestamp and local fare-key uniqueness. Current ingestion also reloads the checkpoint month and preceding month to capture late edits. For older corrections with unchanged counts and timestamps call backfill(force=True) or ingest_2025(force=True). This trades bandwidth for simpler recovery. No transfer reduction is claimed.
 
-A fare key comprises timestamp, ID, mode, payment method and fare class. Pages are ordered by timestamp and source row ID. Validation rejects short pages, duplicate keys, invalid counts and changes to source count or latest timestamp during a read. That check cannot provide snapshot isolation against simultaneous same-size edits. Each validated partition is replaced atomically before advancing the current-feed checkpoint. A retry can safely repeat completed months. Weekly forecast publication does not invoke these commands.
+A fare key comprises timestamp, ID, mode, payment method and fare class. Pages are ordered by timestamp and source row ID. Validation rejects short pages, duplicate keys, invalid counts and changes to source count or latest timestamp during a read. That check cannot provide snapshot isolation against simultaneous same-size edits. Each validated partition is replaced atomically before advancing the current-feed checkpoint. A retry can safely repeat completed months. Weekly calendar publication does not invoke these commands.
 
 ## Retrospective classifier
 
-Run `python -m scripts.check_features` to validate the raw-to-feature path without fitting XGBoost. Run `python -m scripts.train` before evaluating or regenerating classifier charts. Training writes a local `data/models/retrospective.pkl` containing the classifier, station data and thresholds together. The public planner continues to use its existing artifacts. The notebook's saved outputs and published charts predate these changes.
+Run `python -m scripts.check_features` to validate the raw-to-feature path without fitting XGBoost. Run `python -m scripts.train` before evaluating or regenerating classifier charts. Training writes a local `data/models/retrospective.pkl` containing the classifier, station data and thresholds together. The new [historical planner](results/planner/README.md) uses annual frequencies and the same threshold definition independently of the classifier. The notebook's saved outputs and published charts predate these changes.
 
 The station-level means, standard deviations, maxima, quartiles, metadata and 80th percentile cutoffs use all unambiguous observed station-hours in 2023, before lag filtering. These are fixed for validation in 2024 and evaluation from January 2025. In-sample 2023 statistics summarize that entire training year. The evaluation period has already been inspected and is not a fresh holdout.
 

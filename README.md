@@ -1,16 +1,16 @@
 # MTA Subway Congestion Forecasting
 
-Station-level ridership classification and a separate 90-day planning demo. The historical classifier targets high ridership two hours ahead. The planner uses historical patterns.
+Station-level ridership classification and a separate 90-day historical planner. The historical classifier targets high ridership two hours ahead. The planner uses historical patterns.
 
-**Retrospective result** — ROC-AUC 0.9711 and average precision 0.9262 across 4,157,302 eligible station-hours. Scores overestimate congestion risk. The 90-day planner uses a separate model and has no equivalent evaluation. [Experiment and historical replays](results/retrospective/README.md)
+**Retrospective result** — ROC-AUC 0.9711 and average precision 0.9262 across 4,157,302 eligible station-hours. Scores overestimate congestion risk. The planner has a [separate historical backtest](results/planner/README.md). [Experiment and historical replays](results/retrospective/README.md)
 
 ## Model diagnostics
 
 ![Two-hour model diagnostics](results/retrospective/diagnostics.png)
 
-## Live Tools
+## Interactive tools
 
-- **[Station Busyness Planner](https://zhou-ray.github.io/mta-congestion/visualizations/forecast.html)** — 90-day busyness forecast for any of 428 stations. Updated weekly via GitHub Actions.
+- **[Station busyness planner](visualizations/forecast.html)** — download the standalone HTML file and open it in a browser. The public Pages site follows the main branch and can differ from this version.
 - **[Interactive Congestion Map](https://zhou-ray.github.io/mta-congestion/visualizations/map.html)** — all 428 stations colored by congestion rate, drift, or model AUC. Filter by borough, tier, or train line.
 - **[Congestion Animation](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)** — hourly ridership animated across the system for a typical weekday or a specific week.
 
@@ -18,9 +18,7 @@ Station-level ridership classification and a separate 90-day planning demo. The 
 
 ## Problem
 
-NYC subway congestion is difficult to anticipate. Commuters have no reliable way to know whether a station will be overcrowded 2 hours from now. This project builds a binary classifier that predicts whether a given station will exceed its historical 80th percentile ridership threshold 2 hours ahead, using only information available at prediction time.
-
----
+Travelers can use recurring patterns to compare station entry volumes across departure times. The [weekly source](https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-Beginning-2025/5wq4-mkjj) cannot supply the latest ridership lag required for reliable two-hour alerts.
 
 ## Data
 
@@ -107,13 +105,9 @@ We fitted the classifier on 2023 data and used 2024 for early stopping. The prev
 
 ## Station Busyness Planner
 
-The [forecast tool](https://zhou-ray.github.io/mta-congestion/visualizations/forecast.html) provides a 90-day busyness forecast for any station. Search for your station, select a travel time, and see predicted busyness for the next 14 days with a full 24-hour hourly breakdown.
+Search 428 stations, choose a date within 90 days, and compare hourly patterns and nearby departure options. Each percentage gives the share of matching weekday hours in 2025 that reached the station's 2023 high-demand threshold. The page shows sample sizes and suppresses sparse or ambiguous hours. A weekly build refreshes the calendar only. Refresh the reference counts separately after obtaining a complete new year.
 
-**Note:** Busyness is relative to each station's historical volume, not absolute crowding. A station showing "busier than usual" at 8am may have fewer total riders than a quieter major hub — the forecast reflects how busy the station is compared to its own typical pattern.
-
-**Line filter note:** The line filter shows stations served by a selected train line, but ridership figures represent total station entries across all lines. The MTA dataset captures turnstile entries per station, not per train, so per-line ridership breakdown is not possible with this data source.
-
-The forecast is regenerated weekly via GitHub Actions using the trained model and precomputed historical averages as lag feature proxies.
+In a [360-day replay](results/planner/README.md), the prior-year profile ranked high-demand hours with ROC-AUC 0.9624. Among suggested changes with observations at both hours, 90.2% had fewer entries at the alternative time. Station entries cover all lines and cannot establish crowding on a specific train.
 
 ---
 
@@ -183,8 +177,9 @@ PYTHONPATH=. python scripts/generate_animation.py
 ### Generate forecast tool
 
 ```bash
-PYTHONPATH=. python scripts/forecast.py
-PYTHONPATH=. python scripts/generate_forecast_tool.py
+python -m scripts.forecast --year 2025
+python -m scripts.generate_forecast_tool
+python -m scripts.backtest_planner
 ```
 
 ---
@@ -203,7 +198,6 @@ PYTHONPATH=. python scripts/generate_forecast_tool.py
 - **Ridership trend drift** — The model is trained on 2023 baselines. As ridership continues to grow, periodic retraining is recommended.
 - **No real-time inference** — The pipeline is batch-oriented. Real-time prediction would require a serving layer and streaming feature computation.
 - **Station entries not train boardings** — The dataset captures turnstile entries per station, not per train. Multi-line stations aggregate ridership across all lines.
-- **Forecast uses historical averages as lag proxies** — Future predictions use 2023 average ridership patterns as stand-ins for actual future lag values. Its accuracy requires a separate backtest.
 
 ---
 
@@ -216,7 +210,7 @@ mta-congestion/
 │   ├── ingest_2025.py           # Incremental 2025+ ingestion
 │   ├── train.py                 # Model training pipeline
 │   ├── evaluate_2025.py         # Final evaluation on unseen data
-│   ├── forecast.py              # Precompute 90-day station forecasts
+│   ├── forecast.py              # Build annual weekday/hour frequencies
 │   ├── visualizations.py        # Static charts and data exports
 │   ├── generate_map.py          # Interactive station map
 │   ├── generate_animation.py    # Congestion animation
@@ -235,12 +229,12 @@ mta-congestion/
 │   ├── raw/                     # Partitioned Parquet files (gitignored)
 │   ├── cache/                   # Watermark (gitignored)
 │   ├── models/                  # Saved model and thresholds
-│   ├── lag_lookup.json          # Precomputed lag averages for forecast
-│   └── station_features.json    # Precomputed station features for forecast
+│   ├── lag_lookup.json          # Legacy replay lag averages
+│   └── station_features.json    # Legacy metadata and display names
 ├── visualizations/              # Generated charts and interactive tools
 ├── .github/
 │   └── workflows/
-│       └── update_forecast.yml  # Weekly forecast regeneration
+│       └── update_forecast.yml  # Weekly calendar refresh
 ├── requirements.txt
 └── .env.example
 ```
