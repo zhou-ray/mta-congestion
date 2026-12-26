@@ -10,7 +10,7 @@ All 1,157 dates appear. The two system-wide missing hours coincide with spring c
 
 [Monthly comparison](source_counts.csv) uses count(*) on the two configured MTA endpoints with inclusive month starts and exclusive next-month starts, capped at March 3, 2026. The source reported 85,057,316 rows. Counts differ in every month. This comparison cannot distinguish source revisions from historical ingestion errors. Keep the snapshot separate from later source refreshes. No earlier local partitions were found. A public query returned data from January 2020.
 
-The model and numerical feature values are unchanged. The saved thresholds, lookup and station metadata were rekeyed by exact historical names against the local ID columns. All three cover the same 428 IDs. Display names use the last available observation. Refreshing raw files alone does not refit artifacts. Historical metrics require reevaluation after temporal alignment and feature fitting are corrected.
+The public planner model and its numerical feature values are unchanged. The saved thresholds, lookup and station metadata were rekeyed by exact historical names against the local ID columns. All three cover the same 428 IDs. Display names use the last available observation. Refreshing raw files alone does not refit artifacts. See the [corrected evaluation and legacy replays](results/retrospective/README.md).
 
 ## Running from the project root
 

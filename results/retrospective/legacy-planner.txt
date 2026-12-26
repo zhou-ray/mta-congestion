@@ -1,0 +1,22 @@
+2025+ dataset shape: (3257138, 44)
+Stations: 428
+Date range: 2025-01-08 00:00:00 to 2026-02-28 23:00:00
+Congestion rate: 22.7%
+
+=== 2025+ Evaluation ===
+
+=== Classification Report ===
+              precision    recall  f1-score   support
+
+           0       0.83      0.99      0.90   2517769
+           1       0.88      0.30      0.45    739369
+
+    accuracy                           0.83   3257138
+   macro avg       0.86      0.64      0.67   3257138
+weighted avg       0.84      0.83      0.80   3257138
+
+=== Confusion Matrix ===
+[[2488790   28979]
+ [ 517185  222184]]
+
+ROC-AUC Score: 0.9106

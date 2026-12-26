@@ -2,35 +2,17 @@
 
 Station-level ridership classification and a separate 90-day planning demo. The historical classifier targets high ridership two hours ahead. The planner uses historical patterns.
 
-**Evaluation under review.** Historical metrics below predate the station-ID migration. See [data integrity notes](DATA.md) before running ingestion or interpreting scores.
+**Retrospective result** — ROC-AUC 0.9711 and average precision 0.9262 across 4,157,302 eligible station-hours. Scores overestimate congestion risk. The 90-day planner uses a separate model and has no equivalent evaluation. [Experiment and historical replays](results/retrospective/README.md)
 
----
+## Model diagnostics
+
+![Two-hour model diagnostics](results/retrospective/diagnostics.png)
 
 ## Live Tools
 
 - **[Station Busyness Planner](https://zhou-ray.github.io/mta-congestion/visualizations/forecast.html)** — 90-day busyness forecast for any of 428 stations. Updated weekly via GitHub Actions.
 - **[Interactive Congestion Map](https://zhou-ray.github.io/mta-congestion/visualizations/map.html)** — all 428 stations colored by congestion rate, drift, or model AUC. Filter by borough, tier, or train line.
 - **[Congestion Animation](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)** — hourly ridership animated across the system for a typical weekday or a specific week.
-
----
-
-## Visualizations
-
-![Congestion Heatmap](visualizations/1_congestion_heatmap.png)
-
-![Post-Covid Drift](visualizations/2_drift_chart.png)
-
-![Feature Importance](visualizations/3_feature_importance.png)
-
-![Performance Progression](visualizations/4_performance_progression.png)
-
-![Borough Performance](visualizations/5_borough_performance.png)
-
-![Predicted vs Actual by Hour](visualizations/6_predicted_vs_actual_hour.png)
-
-![Calibration Curve](visualizations/10_calibration_curve.png)
-
-![Performance Over Time](visualizations/11_performance_over_time.png)
 
 ---
 
@@ -65,7 +47,7 @@ Feature Engineering
    ↓
 XGBoost Global Model
    ↓
-Evaluation + Forecast Tool
+Retrospective two-hour evaluation
 ```
 
 **Storage:** DuckDB reads Hive-partitioned monthly Parquet files. Ingestion validates and replaces complete months. See [refresh policy](DATA.md).
@@ -115,50 +97,11 @@ Binary classification: `is_congested = 1` if ridership 2 hours ahead reaches or 
 - scale_pos_weight: auto (handles 80/20 class imbalance)
 - early_stopping_rounds: 20
 
-**Hyperparameter tuning:** Reducing learning rate to 0.02 with 1000 trees underperformed the baseline (AUC 0.9710 vs 0.9731). The performance ceiling is driven by genuine behavioral drift between training and test years rather than insufficient model capacity.
+## Training and evaluation
 
----
+We fitted the classifier on 2023 data and used 2024 for early stopping. The previously inspected evaluation period runs from January 2025 through March 2, 2026. At a score above 0.5, precision was 77.7%, recall 89.6% and F1 83.2%. Mean score was 30.4% against an observed high-demand rate of 25.4%. The historical experiment assumes recent hourly ridership is available at prediction time.
 
-## Training Strategy
-
-**Train: 2023 only**
-**Validate: 2024**
-**Final test: 2025+ (genuinely unseen)**
-
-The full 2020-2024 dataset was not used for training. Drift analysis revealed a structural break between Covid-era (2020-2022) and post-Covid (2023+) ridership patterns. Major hub stations show 18-24% higher congestion rates in 2024 versus 2020-2023 averages. Training on Covid-era data would introduce noise irrelevant to forecasting current behavior. 2023 represents the stabilized post-Covid new normal.
-
----
-
-## Results
-
-| Evaluation | AUC | Precision | Recall | Rows |
-|---|---|---|---|---|
-| Single station, 2024 (Grand Central) | 0.9936 | 0.97 | 0.94 | 1,575 |
-| 20 stations, 2024 | 0.9858 | 0.84 | 0.92 | 134,897 |
-| 428 stations, 2024 (validation) | 0.9731 | 0.71 | 0.92 | 2,819,747 |
-| 428 stations, 2025+ (final test) | 0.9520 | 0.70 | 0.88 | 3,257,138 |
-
-The gradual performance degradation as scale increases and time horizon extends is expected and honest. A model that held perfectly flat would be suspicious.
-
-**Post-Covid drift:** Congestion rate increased from 20.1% in training (2023) to 21.0% in validation (2024) to 22.7% in final test (2025+), consistent with continued post-Covid ridership recovery.
-
-**Borough breakdown:** AUC ranges from Queens (lowest) to Manhattan (highest). Queens performance is dragged down by high-variance stations like Howard Beach-JFK Airport (+21% drift) whose ridership is tied to air travel recovery patterns.
-
-**Monthly AUC on 2025+ data:** Mean AUC of 0.91 across 14 months, never dropping below 0.90 despite being evaluated more than 2 years after the training period.
-
-**Calibration:** Well calibrated at high probabilities. Slightly overestimates certainty at low probabilities due to post-Covid threshold drift — when the model predicts low congestion probability, actual congestion still occurs ~13% of the time because 2025 ridership exceeds 2023 baselines.
-
-**Prediction horizon finding:** Predicted congestion peaks occur approximately 2 hours before actual ridership peaks — consistent with the 2-hour prediction horizon. The model correctly identifies rush hour structure but predicts it in advance as designed.
-
----
-
-## Failure Analysis
-
-All high-confidence false negatives have identifiable external causes:
-
-- **Holiday events** — Federal holidays and NYC-specific events (NYC Marathon, Thanksgiving Eve) break regular weekly patterns. Holiday features were added after identifying these failures, improving precision from 0.93 to 0.96.
-- **Unknown events** — Concerts, large gatherings, and other one-off events cannot be predicted without external event data. Documented as a known limitation.
-- **Horizon sensitivity** — False negatives cluster around midday hours preceding sharp afternoon peaks. At horizon=2, current ridership at noon provides insufficient signal that a spike will occur at 2pm. This is a fundamental tradeoff, not a fixable bug.
+[Results and reproducibility](results/retrospective/README.md) include the two earlier evaluations, the confusion matrix, calibration and geographic breakdowns. Earlier figures in visualizations/ and saved notebook output predate this experiment.
 
 ---
 
@@ -220,13 +163,13 @@ PYTHONPATH=. python scripts/ingest_2025.py
 
 ```bash
 # Writes data/models/retrospective.pkl for evaluation only
-PYTHONPATH=. python scripts/train.py
+python -m scripts.experiment train
 ```
 
 ### Evaluate on 2025+ data
 
 ```bash
-PYTHONPATH=. python scripts/evaluate_2025.py
+python -m scripts.experiment evaluate_2025
 ```
 
 ### Generate visualizations
@@ -250,7 +193,7 @@ PYTHONPATH=. python scripts/generate_forecast_tool.py
 
 **Line filter:** The line filter in the interactive tools shows stations served by a selected train line, but ridership figures represent total station entries — not ridership attributed to that specific line. The MTA hourly ridership dataset captures station entries, not individual train boardings.
 
-**Station name changes:** The 2025+ dataset uses updated station naming conventions for some stations (dash separators instead of slash, reordered line letters). The pipeline normalizes these differences for consistent model predictions.
+**Station name changes:** The 2025+ dataset uses updated station naming conventions for some stations (dash separators instead of slash, reordered line letters). The pipeline joins on stable station complex IDs.
 
 ---
 
@@ -260,7 +203,7 @@ PYTHONPATH=. python scripts/generate_forecast_tool.py
 - **Ridership trend drift** — The model is trained on 2023 baselines. As ridership continues to grow, periodic retraining is recommended.
 - **No real-time inference** — The pipeline is batch-oriented. Real-time prediction would require a serving layer and streaming feature computation.
 - **Station entries not train boardings** — The dataset captures turnstile entries per station, not per train. Multi-line stations aggregate ridership across all lines.
-- **Forecast uses historical averages as lag proxies** — Future predictions use 2023 average ridership patterns as stand-ins for actual future lag values. This is accurate for regular patterns but less reliable for anomalous periods.
+- **Forecast uses historical averages as lag proxies** — Future predictions use 2023 average ridership patterns as stand-ins for actual future lag values. Its accuracy requires a separate backtest.
 
 ---
 
@@ -304,10 +247,4 @@ mta-congestion/
 
 ---
 
-## Decision Log
-
-A full record of architectural and modeling decisions with reasoning was maintained throughout the project. Key decisions include the post-Covid training cutoff, per-station threshold computation, horizon selection, global vs per-station model architecture, hyperparameter tuning findings, and the station naming normalization approach for 2025+ data.
-
----
-
-*Data source: MTA Subway Hourly Ridership, NYC Open Data. Model trained on 2023 data. Forecast updated weekly. Evaluated through February 2026.*
+See [data integrity notes](DATA.md) for snapshot differences and feature eligibility rules.
