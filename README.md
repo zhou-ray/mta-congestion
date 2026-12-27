@@ -1,7 +1,5 @@
 # NYC subway demand forecasting
 
-The demo links below follow main. This branch contains the refreshed dataset reports and rebuilt pages.
-
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
 Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays in 2025 and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.
@@ -34,7 +32,7 @@ Open `visualizations/forecast.html` directly for the standalone planner. The two
 Use Python 3.12. On macOS install OpenMP with `brew install libomp`.
 
 ```sh
-git clone --branch data/snapshot-20261226 https://github.com/zhou-ray/mta-congestion.git
+git clone https://github.com/zhou-ray/mta-congestion.git
 cd mta-congestion
 python3.12 -m venv .venv
 source .venv/bin/activate
