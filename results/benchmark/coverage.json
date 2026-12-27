@@ -1,0 +1,8 @@
+{
+  "train": 3450061,
+  "validation": 3534392,
+  "calibration": 3532149,
+  "test": 3105665,
+  "supported": 3104525,
+  "excluded": 1140
+}

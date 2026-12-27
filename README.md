@@ -17,6 +17,10 @@ The MTA publishes hourly ridership in weekly batches. A two-hour model using rec
 
 The experiments use different inputs and evaluation windows. The classifier overestimated high demand on average. See [calibration](visualizations/8_calibration_curve.png) and [monthly ranking metrics](visualizations/4_performance_progression.png). Neither study measures passenger outcomes.
 
+### Does machine learning improve the planner?
+
+On **3,104,525 matched predictions** in 2026, the 2025 planner had a Brier score of 0.05846 versus 0.06102 for isotonic-calibrated XGBoost (lower is better). The paired interval for the difference includes zero. XGBoost had slightly higher average precision but required recent counts unavailable in the weekly feed. See the [matched benchmark, calibration and holiday analysis](results/benchmark/README.md).
+
 ## Data and engineering
 
 Python fetches Socrata records into monthly Parquet partitions. DuckDB aggregates fare rows by station complex ID and hour before feature generation. The [December 26 snapshot](results/snapshot/README.md) covers 99,283,346 cleaned rows and 428 complex IDs including tram and Staten Island Railway records. Historical revisions mean a new download may differ.
