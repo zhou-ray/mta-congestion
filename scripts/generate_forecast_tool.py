@@ -20,18 +20,27 @@ def calendar(start):
 
 
 def render(profile, today):
-    if today < date(profile["year"] + 1, 2, 1):
+    if "start" in profile:
+        start = date.fromisoformat(profile["start"])
+        end = date.fromisoformat(profile["end"])
+        if end-start != timedelta(days=363) or end >= today:
+            raise ValueError("Expected 364 completed days")
+    elif today < date(profile["year"] + 1, 2, 1):
         raise ValueError("Allow January for publication of the previous year's data")
     data = dict(profile, days=calendar(today), generated=today.isoformat())
     template = Path(__file__).with_name("planner.html").read_text()
-    return template.replace("/*PROFILE*/", json.dumps(data, separators=(",", ":")).replace("<", r"\u003c"))
+    return template.replace("/*PROFILE*/", json.dumps(data, sort_keys=True, separators=(",", ":")).replace("<", r"\u003c"))
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fixed", action="store_true", help="Render the frozen annual fallback")
+    args = parser.parse_args()
     folder = ROOT / "visualizations"
     data = json.loads((folder / "forecast_data.json").read_text())
     state = folder / "planner_state.json"
-    if state.exists():
+    if state.exists() and not args.fixed:
         latest = json.loads(state.read_text())
         data = dict(latest.get("profile", data), through=latest["through"])
     html = render(data, datetime.now(NY).date())

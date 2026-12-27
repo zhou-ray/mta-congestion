@@ -2,17 +2,18 @@
 
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
-Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays in the displayed reference year and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.
+Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays over the latest 52 complete weeks of available data and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.
 
 ![High-demand share by weekday and New York hour in 2024](visualizations/1_congestion_heatmap.png)
 
 ## Why the planner and model differ
 
-The MTA publishes hourly ridership in weekly batches. A two-hour model using recent entries would need information unavailable at departure time. The public planner uses historical frequencies and requires at least 20 comparable observations. The [scheduled refresh](DATA.md#planner-refresh) checks the feed twice a week and rolls the 90-day calendar forward. The planner switches to the previous complete year each February. The research model stays frozen. Holidays and disruptions can change conditions.
+The MTA publishes hourly ridership in weekly batches. A two-hour model using recent entries would need information unavailable at departure time. The public planner uses historical frequencies and requires at least 20 comparable observations. The [scheduled refresh](DATA.md#planner-refresh) checks the feed twice a week and rolls the 90-day calendar forward. The 364-day reference window advances with the latest complete New York day in the feed. The research model stays frozen. Holidays and disruptions can change conditions.
 
 | Experiment | Evidence | Interpretation |
 |---|---|---|
-| [Planner replay](results/planner/README.md) | 0.9627 ROC-AUC across 3,600,083 eligible station-hours | Frozen 2024 profiles evaluated over 360 days starting February 2025. Among 1,465,946 measurable pairs where the suggestion changed, 90.3% had fewer entries at the suggested hour. |
+| [Rolling planner](results/adaptive/README.md) | 6.34% lower Brier score than the fixed 2025 profile | 8,651,797 matched forecast cases in a 2026 replay with overlapping forecast windows and an assumed 14-day publication delay. Quieter departures in 89.90% of measurable changed pairs. |
+| [Fixed planner replay](results/planner/README.md) | 0.9627 ROC-AUC across 3,600,083 eligible station-hours | Frozen 2024 profiles evaluated over 360 days starting February 2025. Among 1,465,946 measurable pairs where the suggestion changed, 90.3% had fewer entries at the suggested hour. |
 | [Two-hour XGBoost](results/retrospective/README.md) | 0.9708 ROC-AUC and 0.9293 average precision across 6,942,535 origins | Fit in 2023, validated in 2024 and evaluated retrospectively from January 2025 through December 16, 2026. This period had been examined previously. |
 
 The experiments use different inputs and evaluation windows. The classifier overestimated high demand on average. See [calibration](visualizations/8_calibration_curve.png) and [monthly ranking metrics](visualizations/4_performance_progression.png). Neither study measures passenger outcomes.

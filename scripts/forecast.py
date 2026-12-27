@@ -1,4 +1,4 @@
-"""Build the planner's historical frequencies from one complete calendar year."""
+"""Build the planner's historical frequencies from observed station-hours."""
 import argparse
 import json
 from datetime import date
@@ -34,6 +34,10 @@ def observations(start, end, cutoffs, *, root=None):
 
 def profile(year, cutoffs, **options):
     start, end = date(year, 1, 1), date(year+1, 1, 1)
+    return period_counts(start, end, cutoffs, **options)
+
+
+def period_counts(start, end, cutoffs, **options):
     df = observations(start, end, cutoffs, **options)
     if df[TIME].dt.normalize().nunique() != (end-start).days:
         raise ValueError("Reference year is missing dates")
@@ -45,18 +49,24 @@ def profile(year, cutoffs, **options):
 def build(year, *, root=None, cutoffs=None):
     if cutoffs is None:
         _, cutoffs = fit_station_features()
-    counts = profile(year, cutoffs, root=root)
+    return dict(year=year, **build_period(date(year, 1, 1), date(year+1, 1, 1), cutoffs, root))
+
+
+def build_period(start, end, cutoffs, root):
+    """Aggregate a half-open local date range and use labels from that same period."""
+    counts = period_counts(start, end, cutoffs, root=root)
     with get_connection(root) as db:
         labels = db.execute("""
             SELECT station_complex_id, arg_max(station_complex, transit_timestamp),
                    arg_max(borough, transit_timestamp)
-            FROM ridership WHERE year = ? GROUP BY station_complex_id
-        """, [year]).fetchall()
+            FROM ridership WHERE transit_timestamp >= ? AND transit_timestamp < ?
+            GROUP BY station_complex_id
+        """, [start, end]).fetchall()
     stations = {sid: dict(name=name, borough=borough, threshold=cutoffs[sid],
                           slots=counts.loc[sid].values.tolist()) for sid, name, borough in labels}
     if stations.keys() != cutoffs.keys():
         raise ValueError("Station coverage differs from cutoff year")
-    return dict(year=year, minimum=MIN_SAMPLES, stations=stations)
+    return dict(minimum=MIN_SAMPLES, stations=stations)
 
 
 if __name__ == "__main__":

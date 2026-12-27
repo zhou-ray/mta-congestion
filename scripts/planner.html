@@ -51,6 +51,7 @@ nav a{color:inherit} nav{margin-top:12px}</style>
 <script>
 const data = /*PROFILE*/;
 const el = id => document.getElementById(id);
+const reference = data.start ? '52 weeks from '+data.start+' to '+data.end : data.year+' calendar year';
 const stations = Object.values(data.stations).sort((a,b)=>a.name.localeCompare(b.name));
 const dates = Object.keys(data.days);
 const ny = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -110,7 +111,7 @@ function display(station,day,h){
   el('rate').textContent=time(h)+' · '+(p==null?'Unavailable':pct(p)+' historically busy');
   el('sample').textContent=clock?'Clock change. This hour is skipped or repeated.':
     p==null?'Fewer than '+data.minimum+' comparable observations.':
-    hits+' of '+n+' observed '+format(day,{weekday:'long'})+'s at this hour in '+data.year+' reached the threshold.';
+    hits+' of '+n+' observed '+format(day,{weekday:'long'})+'s at this hour reached the threshold.';
   const nowHour=Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',timeZone:'America/New_York'}).format(new Date()));
   const first=day===today?nowHour:0;
   const best=bestHour(hours.map(x=>x.p),h,first);
@@ -121,8 +122,8 @@ function display(station,day,h){
 for(const s of stations) el('options').append(new Option(s.name,s.name));
 for(let h=0;h<24;h++) el('hour').append(new Option(time(h),h));
 el('hour').value=8;
-el('intro').textContent='Compare historical busy-hour frequencies across '+stations.length+' stations using '+data.year+' entry counts. Percentages describe past hours. Live crowds and conditions on a specific day can differ.';
-el('note').textContent='Calendar built '+data.generated+(data.through?' · Feed checked through '+data.through.slice(0,10):'')+' · Reference year '+data.year+' · MTA hourly station entries across all lines. The same weekday and hour use the same history. Missing observations are excluded.';
+el('intro').textContent='Compare historical busy-hour frequencies across '+stations.length+' stations using the '+reference+'. Percentages describe past hours. Live crowds and conditions on a specific day can differ.';
+el('note').textContent='Calendar built '+data.generated+(data.through?' · Latest MTA observation '+data.through.slice(0,10)+' at '+data.through.slice(11,16)+' New York time':' · Fixed historical profile')+' · Frequencies use observed station entries across all lines. Missing hours are excluded.';
 el('form').onsubmit=e=>{
   e.preventDefault();
   const q=el('station').value.trim().toLowerCase();

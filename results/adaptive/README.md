@@ -1,6 +1,6 @@
 # Sprint 10A · How much history should the planner use?
 
-**Recommend the unweighted rolling 52-week profile (M2) for a production trial.** It improved probability accuracy without changing the ±2-hour decision rule. The practical improvement in suggested hours was small. This experiment leaves the public planner unchanged.
+**Recommend the unweighted rolling 52-week profile (M2) for a production trial.** It improved probability accuracy without changing the ±2-hour decision rule. The practical improvement in suggested hours was small. Sprint 10B adopted M2 for the [public planner](https://zhou-ray.github.io/mta-congestion/visualizations/forecast.html).
 
 ![Seven matched planners](comparison.png)
 

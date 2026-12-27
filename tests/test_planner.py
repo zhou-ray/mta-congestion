@@ -55,3 +55,42 @@ class PlannerTests(unittest.TestCase):
         for station in stations.values():
             self.assertEqual(len(station["slots"]), 168)
             self.assertTrue(all(0 <= busy <= total <= 53 for busy, total in station["slots"]))
+
+    def test_rolling_state_matches_page_and_control_thresholds(self):
+        root = Path(__file__).resolve().parents[1] / "visualizations"
+        control = json.loads((root / "forecast_data.json").read_text())
+        state = json.loads((root / "planner_state.json").read_text())
+        profile = state["profile"]
+        start = date.fromisoformat(profile["start"])
+        end = date.fromisoformat(profile["end"])
+        self.assertEqual((end-start).days, 363)
+        self.assertEqual(profile["minimum"], 20)
+        self.assertEqual(profile["stations"].keys(), control["stations"].keys())
+        for sid, row in profile["stations"].items():
+            self.assertEqual(row["threshold"], control["stations"][sid]["threshold"])
+            self.assertEqual(len(row["slots"]), 168)
+            self.assertTrue(all(0 <= hits <= n <= 52 for hits, n in row["slots"]))
+        page = (root / "forecast.html").read_text()
+        embedded, _ = json.JSONDecoder().raw_decode(page.split("const data = ", 1)[1])
+        self.assertEqual(embedded["through"], state["through"])
+        for key, value in profile.items():
+            self.assertEqual(value, embedded[key])
+
+    def test_new_year_window_omits_outside_rows_and_dst(self):
+        import tempfile
+        import duckdb
+        from scripts.forecast import build_period
+        with tempfile.TemporaryDirectory() as folder, duckdb.connect() as db:
+            db.sql("""
+                SELECT CAST(t AS timestamp) AS transit_timestamp, '1' AS station_complex_id,
+                       'Example' AS station_complex, 'Queens' AS borough,
+                       CASE WHEN t::date IN ('2025-12-17','2026-12-17') THEN 100 ELSE 1 END AS ridership
+                FROM generate_series(timestamp '2025-12-17',timestamp '2026-12-17 23:00:00',
+                                     interval 1 hour) AS hours(t)
+            """).write_parquet(str(Path(folder) / "sample.parquet"))
+            result = build_period(date(2025,12,18),date(2026,12,17),{"1":2},folder)
+            slots = result["stations"]["1"]["slots"]
+            self.assertEqual(sum(h for h,n in slots), 0)
+            self.assertEqual(sum(n for h,n in slots), 364*24-2)
+            self.assertEqual(slots[6*24+1], [0,51])
+            self.assertEqual(slots[6*24+2], [0,51])
