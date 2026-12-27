@@ -30,5 +30,9 @@ def render(profile, today):
 if __name__ == "__main__":
     folder = ROOT / "visualizations"
     data = json.loads((folder / "forecast_data.json").read_text())
+    state = folder / "planner_state.json"
+    if state.exists():
+        latest = json.loads(state.read_text())
+        data = dict(latest.get("profile", data), through=latest["through"])
     html = render(data, datetime.now(NY).date())
     (folder / "forecast.html").write_text(html, encoding="utf-8")

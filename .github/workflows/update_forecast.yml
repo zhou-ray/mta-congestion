@@ -1,23 +1,53 @@
-name: Refresh planner calendar
+name: Refresh station planner
 on:
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '17 10 * * 1,4'
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
+concurrency:
+  group: planner-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  calendar:
+  refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/generate_forecast_tool.py
-      - name: Publish updated calendar
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data/cache/planner
+          key: planner-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: planner-v1-
+      - name: Check feed, validate partitions and rebuild planner
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: python -u -m scripts.update_planner
+      - run: python -m unittest discover -s tests
+      - name: Publish only the planner
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add visualizations/forecast.html
-          git diff --staged --quiet || git commit -m "chore: refresh planner calendar $(date +%F)"
-          git push
+          git add -- visualizations/forecast.html visualizations/planner_state.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Refresh station planner $(date +%F)"
+            git push origin HEAD:main
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for attempt in {1..20}; do
+            if curl -fsS "https://zhou-ray.github.io/mta-congestion/visualizations/forecast.html?run=$GITHUB_RUN_ID-$attempt" | cmp -s - visualizations/forecast.html; then
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "::error::Live planner differs from the rendered page"
+          exit 1

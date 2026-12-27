@@ -8,7 +8,7 @@ import requests
 from src.config import CURRENT_URL
 
 
-def check():
+def source_status():
     meta = requests.get(CURRENT_URL.replace("/resource/", "/api/views/"), timeout=30)
     meta.raise_for_status()
     latest = requests.get(CURRENT_URL, params={"$select": "transit_timestamp",
@@ -18,6 +18,11 @@ def check():
     updated = datetime.fromtimestamp(meta.json()["rowsUpdatedAt"], timezone.utc)
     hour = datetime.fromisoformat(latest.json()[0]["transit_timestamp"])
     observed = hour.replace(tzinfo=ZoneInfo("America/New_York"))
+    return checked, updated, observed
+
+
+def check():
+    checked, updated, observed = source_status()
     print("Checked", checked.isoformat())
     print("Latest row update", updated.isoformat())
     print("Latest observation start", observed.isoformat())

@@ -49,10 +49,10 @@ def validate_counts(frame):
     return frame.with_columns(pl.when(valid).then(transfers).otherwise(None).alias("transfers"))
 
 
-def refresh_month(url, start, end, force=False):
+def refresh_month(url, start, end, force=False, *, destination=None, loader=None):
     where = f"transit_timestamp >= '{start}' and transit_timestamp < '{end}'"
     count, latest = summary(url, where)
-    path = partition_path(start)
+    path = destination or partition_path(start)
     if not count or latest is None:
         raise ValueError(f"Empty source month {start}")
     if path.exists() and not force:
@@ -65,7 +65,7 @@ def refresh_month(url, start, end, force=False):
         except (pl.exceptions.ComputeError, pl.exceptions.ColumnNotFoundError, pl.exceptions.SchemaError):
             pass  # Replace unreadable partitions only after validating the download.
 
-    frame = download(url, where, count)
+    frame = (loader or download)(url, where, count)
     times = frame["transit_timestamp"]
     if (frame.height != count or times.max() != latest or times.min().date() < start
             or latest.date() >= end or frame.select(KEY).null_count().row(0) != (0,) * len(KEY)

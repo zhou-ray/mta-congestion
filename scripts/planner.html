@@ -122,7 +122,7 @@ for(const s of stations) el('options').append(new Option(s.name,s.name));
 for(let h=0;h<24;h++) el('hour').append(new Option(time(h),h));
 el('hour').value=8;
 el('intro').textContent='Compare historical busy-hour frequencies across '+stations.length+' stations using '+data.year+' entry counts. Percentages describe past hours. Live crowds and conditions on a specific day can differ.';
-el('note').textContent='Calendar built '+data.generated+' · Reference year '+data.year+' · MTA hourly station entries across all lines. The same weekday and hour use the same history. Missing observations are excluded.';
+el('note').textContent='Calendar built '+data.generated+(data.through?' · Feed checked through '+data.through.slice(0,10):'')+' · Reference year '+data.year+' · MTA hourly station entries across all lines. The same weekday and hour use the same history. Missing observations are excluded.';
 el('form').onsubmit=e=>{
   e.preventDefault();
   const q=el('station').value.trim().toLowerCase();

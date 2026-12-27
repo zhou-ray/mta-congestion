@@ -16,7 +16,7 @@ Both commands are read-only with respect to project data. The audit requires loc
 
 Backfill defaults to 2023–24. For earlier data use backfill(2020, 2022) from scripts.backfill. The current feed starts in 2025. Both paths check monthly counts, latest timestamp and local fare-key uniqueness. Current ingestion also reloads the checkpoint month and preceding month to capture late edits. For older corrections with unchanged counts and timestamps call backfill(force=True) or ingest_2025(force=True). This trades bandwidth for simpler recovery. No transfer reduction is claimed.
 
-A fare key comprises timestamp, ID, mode, payment method and fare class. Pages are ordered by timestamp and source row ID. Validation rejects short pages, duplicate keys, invalid entries and changes to source count or latest timestamp during a read. That check cannot provide snapshot isolation against simultaneous same-size edits. Each validated partition is replaced atomically before advancing the current-feed checkpoint. A retry can safely repeat completed months. Weekly calendar publication does not invoke these commands.
+A fare key comprises timestamp, ID, mode, payment method and fare class. Pages are ordered by timestamp and source row ID. Validation rejects short pages, duplicate keys, invalid entries and changes to source count or latest timestamp during a read. That check cannot provide snapshot isolation against simultaneous same-size edits. Each validated partition is replaced atomically before advancing the current-feed checkpoint. A retry can safely repeat completed months. The planner refresh uses a separate cache and shares monthly validation.
 
 ## Retrospective classifier
 
@@ -33,3 +33,12 @@ Monthly reads overlap to preserve history and targets. Prior splits can provide 
 | 2023 training | 3,450,061 |
 | 2024 validation | 3,534,392 |
 | January 2025 through December 16, 2026 | 6,942,535 |
+
+## Planner refresh
+
+Run `python -m scripts.update_planner` from the project root after installing the requirements. Optionally set SOCRATA_APP_TOKEN locally or as an Actions secret. The new command leaves data/raw, the research watermark, XGBoost and the frozen 2025 backtest profile untouched.
+
+- GitHub Actions checks Mondays and Thursdays at 10:17 UTC. Manual runs on development branches exercise the build without publishing. Only main pushes the rendered planner and planner_state.json, requests a Pages build and verifies the live HTML.
+- The first run fetches monthly CSVs starting January 2026. Later runs reuse the ignored data/cache/planner directory. Source or cache version changes trigger a reload of the latest month and its predecessor. Missing files are downloaded again. Older same-size revisions outside the overlap require a cold rebuild. To rebuild on Actions, remove only the planner-v1 caches.
+- The source must be no more than 21 days old, remain stable across the run and never move backward. Row counts, latest timestamp, fare keys, entry values, calendar coverage and station profiles are checked before committing. Inspect the workflow summary for the source date and reference year. On failure inspect the failed step, resolve feed issues and rerun. A failed deployment after a push may leave the live page behind Git until retry.
+- The reference stays at 2025 until February 1, 2027 in New York. Then the annual profile uses 2026 entries and the fixed 2023 thresholds. January allows for delayed December postings. Missing station-hours remain missing. No weekly change to the historical percentages is implied by the calendar date.

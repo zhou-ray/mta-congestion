@@ -8,8 +8,8 @@ from src.config import RAW_DATA_PATH
 PARQUET_PATH = RAW_DATA_PATH
 
 
-def get_connection():
-    pattern = Path(PARQUET_PATH) / "**/*.parquet"
+def get_connection(root=None):
+    pattern = Path(root or PARQUET_PATH) / "**/*.parquet"
     db = duckdb.connect()
     db.read_parquet(str(pattern), hive_partitioning=True).create_view("ridership")
     return db

@@ -14,9 +14,9 @@ from src.station_features import fit_station_features
 MIN_SAMPLES = 20
 
 
-def observations(start, end, cutoffs):
+def observations(start, end, cutoffs, *, root=None):
     """Observed, unambiguous local hours only. End date is exclusive."""
-    with get_connection() as db:
+    with get_connection(root) as db:
         frame = db.execute("""
             SELECT station_complex_id, transit_timestamp, sum(ridership) AS entries
             FROM ridership WHERE transit_timestamp >= ? AND transit_timestamp < ?
@@ -32,9 +32,9 @@ def observations(start, end, cutoffs):
     return frame
 
 
-def profile(year, cutoffs):
+def profile(year, cutoffs, **options):
     start, end = date(year, 1, 1), date(year+1, 1, 1)
-    df = observations(start, end, cutoffs)
+    df = observations(start, end, cutoffs, **options)
     if df[TIME].dt.normalize().nunique() != (end-start).days:
         raise ValueError("Reference year is missing dates")
     counts = df.groupby([STATION, "slot"]).high.agg(["sum", "size"])
@@ -42,10 +42,11 @@ def profile(year, cutoffs):
         [sorted(cutoffs), range(168)], names=[STATION, "slot"]), fill_value=0)
 
 
-def build(year):
-    _, cutoffs = fit_station_features()
-    counts = profile(year, cutoffs)
-    with get_connection() as db:
+def build(year, *, root=None, cutoffs=None):
+    if cutoffs is None:
+        _, cutoffs = fit_station_features()
+    counts = profile(year, cutoffs, root=root)
+    with get_connection(root) as db:
         labels = db.execute("""
             SELECT station_complex_id, arg_max(station_complex, transit_timestamp),
                    arg_max(borough, transit_timestamp)

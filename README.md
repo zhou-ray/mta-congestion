@@ -2,13 +2,13 @@
 
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
-Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays in 2025 and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.
+Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays in the displayed reference year and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.
 
 ![High-demand share by weekday and New York hour in 2024](visualizations/1_congestion_heatmap.png)
 
 ## Why the planner and model differ
 
-The MTA publishes hourly ridership in weekly batches. A two-hour model using recent entries would need information unavailable at departure time. The public planner uses historical frequencies and requires at least 20 comparable observations. The scheduled job rolls the 90-day calendar forward each week. **It neither downloads new ridership nor retrains the model.** Holidays and disruptions can change conditions.
+The MTA publishes hourly ridership in weekly batches. A two-hour model using recent entries would need information unavailable at departure time. The public planner uses historical frequencies and requires at least 20 comparable observations. The [scheduled refresh](DATA.md#planner-refresh) checks the feed twice a week and rolls the 90-day calendar forward. The planner switches to the previous complete year each February. The research model stays frozen. Holidays and disruptions can change conditions.
 
 | Experiment | Evidence | Interpretation |
 |---|---|---|
