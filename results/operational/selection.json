@@ -1,0 +1,50 @@
+{
+  "train": 2294503,
+  "features": [
+    "p52",
+    "support",
+    "baseline_logit",
+    "typical",
+    "recent",
+    "trend",
+    "yoy",
+    "p4",
+    "p13",
+    "p26",
+    "weekend_rate",
+    "holiday_rate",
+    "hour",
+    "weekday",
+    "weekend",
+    "month",
+    "holiday",
+    "before",
+    "after",
+    "horizon",
+    "holiday_delta",
+    "hour_sin",
+    "hour_cos",
+    "month_sin",
+    "month_cos",
+    "station_tier",
+    "num_lines",
+    "is_terminal",
+    "avg_ridership"
+  ],
+  "selection_rows": 3574137,
+  "selection_brier": {
+    "M0": 0.05774995000919779,
+    "M1": 0.05764683512151531,
+    "M2": 0.05507356490757176,
+    "M3": 0.04906091947627259,
+    "M4": 0.04875285475618323
+  },
+  "selected": "M4",
+  "calibration_rows": 3745214,
+  "fit_seconds": {
+    "M2": 2.5412046669516712,
+    "M3": 5.470994583098218,
+    "M4": 5.252843333175406,
+    "M5": 0.5661129159852862
+  }
+}

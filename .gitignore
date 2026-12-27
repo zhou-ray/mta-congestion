@@ -26,3 +26,5 @@ mta-congestion.code-workspace
 /data/models/retrospective.pkl
 
 /data/source/
+
+/data/prospective/
