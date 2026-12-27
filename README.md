@@ -22,6 +22,8 @@ The experiments use different inputs and evaluation windows. The classifier over
 
 On **3,104,525 matched predictions** in 2026, the 2025 planner had a Brier score of 0.05846 versus 0.06102 for isotonic-calibrated XGBoost (lower is better). The paired interval for the difference includes zero. XGBoost had slightly higher average precision but required recent counts unavailable in the weekly feed. See the [matched benchmark, calibration and holiday analysis](results/benchmark/README.md).
 
+A [separate experiment with delayed inputs](results/operational/README.md) compared six approaches against the current rolling planner. With a simulated 14-day delay, calibrated boosted corrections reduced Brier score by 10.4% but suggested changing departure nearly twice as often. The public planner still uses rolling frequencies.
+
 ## Data and engineering
 
 Python fetches Socrata records into monthly Parquet partitions. DuckDB aggregates fare rows by station complex ID and hour before feature generation. The [December 26 snapshot](results/snapshot/README.md) covers 99,283,346 cleaned rows and 428 complex IDs including tram and Staten Island Railway records. Historical revisions mean a new download may differ.

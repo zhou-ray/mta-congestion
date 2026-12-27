@@ -28,8 +28,15 @@ class OperationalTests(unittest.TestCase):
         self.assertFalse(b[3][2,0,2])
         self.assertFalse(a[-1].any())
         self.assertTrue(b[-1].all())
+        # A real issue has no target rows in storage yet.
+        data.entries = data.entries[:cutoff+1]
+        future = data.features(days,14)
+        pd.testing.assert_frame_equal(a[0],future[0])
+        np.testing.assert_array_equal(a[3],future[3])
+        with self.assertRaises(ValueError):
+            data.features(days,13)
         data.entries[cutoff] = 20
-        self.assertGreater(data.batch(days,14)[1].sum(),0)
+        self.assertGreater(data.features(days,14)[1].sum(),0)
 
     def test_yearly_change_and_recent_frequency(self):
         history = np.ones((728,1,24))

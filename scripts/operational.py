@@ -89,17 +89,26 @@ class Data:
         self.stations = b["stations"].set_index(STATION).loc[IDS]
 
     def batch(self, days, delay, rng=None):
+        i = (days[0]-START).days
+        actual = self.entries[i:i+len(days)]
+        sample = None
+        if rng is not None:
+            sample = np.isfinite(actual) & (rng.random(actual.shape)<.25)
+        return (*self.features(days, delay, sample), actual, actual>=self.cuts)
+
+    def features(self, days, delay, sample=None):
+        """Construct supported forecasts without reading target entries."""
         _, end = window(days[0], delay, 52)
+        if delay < 1 or not 364 <= (end-START).days+1 <= len(self.entries):
+            raise ValueError("Requested history unavailable")
         features, weekend, past = weekly(self.entries[:(end-START).days+1], self.cuts, end)
         weekday = days.weekday.to_numpy()
         holiday = holiday_flags(days)
         times = pd.date_range(days[0], periods=24*len(days), freq="h")
         skip = times.tz_localize(ZONE, ambiguous="NaT", nonexistent="NaT").isna().reshape(-1,1,24)
         supported = np.isfinite(features["p52"][weekday]) & ~skip
-        i = (days[0]-START).days
-        actual = self.entries[i:i+len(days)]
-        if rng is not None:
-            supported &= np.isfinite(actual) & (rng.random(actual.shape)<.25)
+        if sample is not None:
+            supported &= sample
         d,s,h = np.where(supported)
         w = weekday[d]
         x = {name: a[w,s,h] for name,a in features.items()}
@@ -121,4 +130,4 @@ class Data:
         if not np.isfinite(matrix.to_numpy()).all():
             raise ValueError("Nonfinite operational feature")
         rule = weekend_rule(base, weekends, w, holiday[d])
-        return matrix, base, rule, supported, actual, actual>=self.cuts
+        return matrix, base, rule, supported
