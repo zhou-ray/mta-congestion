@@ -1,7 +1,6 @@
 """Historical planner experiments. All dates are local, inclusive calendar dates."""
 import json
 from pathlib import Path
-from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -31,7 +30,10 @@ def prepare(year):
         start = pd.Timestamp(y, 1, 1)
         df = observations(start.date(), end.date(), cuts)
         data = np.full(((end-start).days, len(IDS), 24), np.nan, dtype="float32")
-        data[(df[TIME]-start).dt.days, pd.Index(IDS).get_indexer(df[STATION]), df[TIME].dt.hour] = df.entries
+        station = pd.Index(IDS).get_indexer(df[STATION])
+        if (station < 0).any():
+            raise ValueError("Unknown station")
+        data[(df[TIME]-start).dt.days, station, df[TIME].dt.hour] = df.entries
         np.save(CACHE / f"{y}.npy", data)
         print(y, len(df), flush=True)
 
@@ -104,20 +106,18 @@ class Replay:
             times = pd.date_range(issue, periods=24*len(days), freq="h")
             skip = times.tz_localize(ZONE, ambiguous="NaT", nonexistent="NaT").isna().reshape(-1, 24)
             rolling = {}
-            tables, costs = [], []
+            tables = []
             for _, weeks, half, prior in configs:
                 start, end = window(issue, delay, weeks)
                 if end > issue-pd.Timedelta(days=delay) or start < self.start:
                     raise ValueError("Invalid publication window")
                 cached = rolling if weeks else fixed
                 key = weeks, half
-                tick = perf_counter()
                 if key not in cached:
                     history = self.high[(start-self.start).days:(end-self.start).days+1]
                     cached[key] = counts(history, end.weekday(), half)
                 tables.append(rates(cached[key], prior))
-                costs.append(perf_counter()-tick)
-            yield days, self.entries[i:i+len(days)], self.high[i:i+len(days)], skip, tables, costs
+            yield days, self.entries[i:i+len(days)], self.high[i:i+len(days)], skip, tables
 
 
 def select():
@@ -125,7 +125,7 @@ def select():
     configs = list(grid())
     totals = np.zeros((len(configs), 3))
     matched = 0
-    for days, _, y, _, tables, _ in replay.issues(configs):
+    for days, _, y, _, tables in replay.issues(configs):
         common = np.isfinite(np.stack(tables)).all(axis=0)
         for day in range(7):
             truth = y[days.weekday == day]
