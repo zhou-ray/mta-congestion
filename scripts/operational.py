@@ -82,14 +82,17 @@ def weekly(history, cuts, end):
 
 
 class Data:
-    def __init__(self, through):
-        self.entries = np.concatenate([np.load(CACHE/f"{y}.npy") for y in range(2023, through+1)])
+    start = START
+
+    def __init__(self, through=None):
+        if through is not None:
+            self.entries = np.concatenate([np.load(CACHE/f"{y}.npy") for y in range(2023, through+1)])
         b = load_bundle()
         self.cuts = np.array([b["thresholds"][sid] for sid in IDS])[:,None]
         self.stations = b["stations"].set_index(STATION).loc[IDS]
 
     def batch(self, days, delay, rng=None):
-        i = (days[0]-START).days
+        i = (days[0]-self.start).days
         actual = self.entries[i:i+len(days)]
         sample = None
         if rng is not None:
@@ -99,9 +102,9 @@ class Data:
     def features(self, days, delay, sample=None):
         """Construct supported forecasts without reading target entries."""
         _, end = window(days[0], delay, 52)
-        if delay < 1 or not 364 <= (end-START).days+1 <= len(self.entries):
+        if delay < 1 or not 364 <= (end-self.start).days+1 <= len(self.entries):
             raise ValueError("Requested history unavailable")
-        features, weekend, past = weekly(self.entries[:(end-START).days+1], self.cuts, end)
+        features, weekend, past = weekly(self.entries[:(end-self.start).days+1], self.cuts, end)
         weekday = days.weekday.to_numpy()
         holiday = holiday_flags(days)
         times = pd.date_range(days[0], periods=24*len(days), freq="h")

@@ -40,3 +40,5 @@ python -m unittest discover -s tests
 On December 27, 2026 we archived the live planner locally, matched its supported probabilities to M0 and saved 912,764 paired forecasts for December 28 through March 26, 2027. No outcomes have been scored. This was a one-time capture. Keep the original forecasts fixed and score them when actuals arrive.
 
 For a fresh capture, run `python -m scripts.archive_planner` and then `python -m scripts.operational_checks --capture data/prospective/<timestamp>` with matching history and fitted models. The second command verifies the control and refuses to overwrite a saved forecast.
+
+See [Sprint 11B departure policies and private refresh](departures.md) for the follow-up comparison.

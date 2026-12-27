@@ -49,11 +49,14 @@ def ingest(latest, first_day, changed):
         raise ValueError("Incomplete cache or changed feed")
 
 
-def refresh():
+def refresh(output=None, extra_days=0):
+    output = PUBLIC if output is None else output
+    output.mkdir(parents=True, exist_ok=True)
     now = datetime.now(NY)
     _, updated, observed = source_status()
-    state_path = PUBLIC / "planner_state.json"
-    previous = json.loads(state_path.read_text()) if state_path.exists() else {}
+    state_path = output / "planner_state.json"
+    prior = state_path if state_path.exists() else PUBLIC / "planner_state.json"
+    previous = json.loads(prior.read_text()) if prior.exists() else {}
     check_feed(now, observed, previous)
     baseline = json.loads((PUBLIC / "forecast_data.json").read_text())
     start, end = reference_window(observed)
@@ -62,7 +65,7 @@ def refresh():
     marker = CACHE / "version.json"
     version_key = json.dumps(state, sort_keys=True)
     cached = marker.read_text() if marker.exists() else None
-    ingest(observed, start, changed or cached != version_key)
+    ingest(observed, start - timedelta(days=extra_days), changed or cached != version_key)
     cutoffs = {key: row["threshold"] for key, row in baseline["stations"].items()}
     profile = build_period(start, end, cutoffs, CACHE)
     profile.update(start=start.isoformat(), end=(end-timedelta(days=1)).isoformat())
@@ -82,7 +85,7 @@ def refresh():
         tmp.write_text(version_key)
     with atomic_file(state_path) as tmp:
         tmp.write_text(json.dumps(state, sort_keys=True, separators=(",", ":"), allow_nan=False))
-    with atomic_file(PUBLIC / "forecast.html") as tmp:
+    with atomic_file(output / "forecast.html") as tmp:
         tmp.write_text(html)
     report = (f"MTA through {observed.isoformat()} · age {now-observed} · "
               f"reference {start} to {profile['end']} · 428 stations · feed changed {changed}")
