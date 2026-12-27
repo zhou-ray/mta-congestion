@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC · Departure planner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ee;color:#142e36;font:16px/1.5 system-ui}main{max-width:960px;margin:auto;padding:32px 18px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-top:6px solid;padding-top:12px;font-weight:750}small,footer{font-size:14px;color:#49616a}
+h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.05em;margin:24px 0 14px}
+form{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:12px}
+label{font-size:14px;font-weight:650;min-width:0}select{display:block;width:100%;padding:11px 5px;margin-top:5px;border:1px solid #98aba9;background:white;color:inherit;border-radius:6px;font:16px system-ui}
+section{background:white;padding:22px;margin:20px 0;border-radius:14px}
+#summary{background:#123841;color:white;display:grid;grid-template-columns:1fr 2fr;gap:24px;align-items:center}
+strong{display:block;font-size:42px;line-height:1.25;color:#8ff4c6}h2{font-size:21px;margin:0}p{margin:6px 0}
+#chart{display:flex;gap:3px;min-width:610px;margin:20px 0 8px}
+button{flex:1;padding:0;border:none;background:#f3f6f6;color:inherit;cursor:pointer;font:12px system-ui}
+button[aria-pressed=true]{outline:2px solid #123841;outline-offset:-2px;background:#d8ece8}
+button:hover{background:#d8ece8}span{height:150px;display:flex;align-items:end;justify-content:center;gap:1px}
+i{display:inline-block;width:9px;height:10px;background:#087867}i+i,.past{background:#dc9445}
+@media(max-width:720px){form{grid-template-columns:1fr 1fr}#summary{grid-template-columns:1fr;gap:15px}section{padding:16px}}
+</style>
+<main>
+<header>NYC Subway <small id="stamp"></small></header>
+<h1>When should I leave?</h1>
+<form>
+<label>Station<select id="station"></select></label>
+<label>New York date<select id="day"></select></label>
+<label>Departure<select id="hour"></select></label>
+<label>Flexibility<select id="flex"><option value="0">Fixed time</option><option value="1">±1 hour</option><option value="2" selected>±2 hours</option></select></label>
+</form>
+<section id="summary" aria-live="polite"><div id="risk"></div><div><h2 id="pick"></h2><p id="why"></p></div></section>
+<section>
+<div class="row"><h2>Chance of a busy hour</h2><small><i></i> Forecast &nbsp; <i class="past"></i> Historical frequency</small></div>
+<div style="overflow:auto"><div id="chart"></div></div>
+<small>Select an hour to compare. Times use the 24-hour clock in New York. A dash means insufficient data or a clock change.</small>
+<p id="definition"></p>
+</section>
+<footer id="source"></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+const time=h=>String(h).padStart(2,'0')+':00';
+const pct=p=>p<0?'—':(100*p).toFixed(1)+'%';
+function best(values,h,flex,first){
+  let k=h,cost=values[h];
+  if(h<first || cost<0)return h;
+  for(const d of [-1,1,-2,2]){
+    const j=h+d;
+    if(Math.abs(d)>flex || j<first || j>23 || values[j]<0)continue;
+    const alt=values[j]+.005*(1+Math.abs(d));
+    if(alt<cost-1e-8){cost=alt;k=j}
+  }
+  return k;
+}
+function render(){
+  const [s,d,h,f]=['station','day','hour','flex'].map(id=>Number(el(id).value));
+  const offset=(d*data.stations.length+s)*24;
+  const p=data.candidate.slice(offset,offset+24),base=data.control.slice(offset,offset+24);
+  const now=new Date(),today=now.toLocaleDateString('sv-SE',{timeZone:'America/New_York'});
+  const first=data.days[d]<today?24:data.days[d]>today?0:
+    Number(now.toLocaleString('en-US',{hour:'2-digit',hourCycle:'h23',timeZone:'America/New_York'}))+1;
+  const k=best(p,h,f,first);
+  el('risk').innerHTML='Busy at '+time(h)+'<strong>'+pct(p[h])+'</strong>Historical frequency '+pct(base[h]);
+  el('pick').textContent=h<first?'Past departure':p[h]<0?'Forecast unavailable':k!==h?'Try '+time(k):f?'Keep '+time(h):'Fixed departure';
+  el('why').textContent=h<first?'Choose a future hour to get a suggestion.':p[h]<0?'Select another hour.':
+    k!==h?Math.abs(k-h)+' h '+(k<h?'earlier':'later')+' · '+pct(p[k])+' busy probability, down '+((p[h]-p[k])*100).toFixed(1)+' percentage points.':
+    f?'No available alternative clears the minimum improvement.':'Choose a wider window to see alternatives.';
+  el('chart').replaceChildren();
+  p.forEach((v,j)=>{
+    const b=document.createElement('button');
+    b.title=time(j)+' · Forecast '+pct(v)+' · Historical '+pct(base[j]);
+    b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',j===h);
+    b.innerHTML='<span>'+[v,base[j]].map(x=>'<i style="height:'+(x<0?0:Math.max(1,100*x))+'%"></i>').join('')+'</span>'+(v<0?'—':time(j).slice(0,2));
+    b.onclick=()=>{el('hour').value=j;render();el('chart').children[j].focus()};
+    el('chart').append(b);
+  });
+  el('definition').textContent='Busy means at least '+Math.ceil(data.stations[s].threshold).toLocaleString('en-US')+' station entries in one hour. Train crowding may differ.';
+}
+data.stations.map((s,i)=>new Option(s.name+' · '+s.borough,i)).sort((a,b)=>a.text.localeCompare(b.text)).forEach(o=>el('station').add(o));
+data.days.forEach((d,i)=>el('day').add(new Option(d,i)));
+for(let h=0;h<24;h++)el('hour').add(new Option(time(h),h));
+el('hour').value=8;
+el('stamp').textContent='Experimental forecast · Issued '+data.issued;
+el('source').textContent='XGBoost forecast compared with matching weekdays over 52 weeks through '+data.end+'. Suggestions require a drop of more than 1 percentage point for one hour or 1.5 points for two hours, with a preference for shorter moves. This saved preview does not update live.';
+document.querySelector('form').onchange=render;
+render();
+</script>
+</html>

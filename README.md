@@ -71,3 +71,7 @@ python -m scripts.generate_animation
 ```
 
 The charts and map labels describe the saved evaluation window. Review dates before publishing a new snapshot. Use the linked reports for current figures. Older notebooks and legacy model files document prior experiments.
+
+## Private planner preview
+
+After a [private refresh](results/operational/departures.md), run `python -m scripts.preview` from the repository root and open the printed file in a browser. The standalone file embeds the latest paired forecasts. Keep it private and rebuild after each new issue. The interface uses the experimental half-point penalty. The public site continues to use historical frequencies.
