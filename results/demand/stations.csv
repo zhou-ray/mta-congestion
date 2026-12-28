@@ -1,0 +1,429 @@
+id,mode,latitude,longitude,borough,name,map_ok,shared_point,missing,peak
+1,subway,40.775036,-73.91203,Queens,"Astoria-Ditmars Blvd (N,W)",True,False,81,2726.0
+10,subway,40.7599,-73.98414,Manhattan,"49 St (N,R,W)",True,False,119,4341.0
+100,subway,40.70687,-73.95343,Brooklyn,"Hewes St (M,J)",True,False,557,496.0
+101,subway,40.70836,-73.957756,Brooklyn,"Marcy Av (M,J,Z)",True,False,917,1968.0
+103,subway,40.72028,-73.99391,Manhattan,"Bowery (J,Z)",True,False,1516,571.0
+107,subway,40.706474,-74.011055,Manhattan,"Broad St (J,Z)",True,False,1573,1321.0
+108,subway,40.711395,-73.8896,Queens,Middle Village-Metropolitan Av (M),True,False,1419,613.0
+109,subway,40.706184,-73.895874,Queens,Fresh Pond Rd (M),True,False,1103,1056.0
+110,subway,40.704422,-73.903076,Queens,Forest Av (M),True,False,1298,821.0
+111,subway,40.702763,-73.90774,Queens,Seneca Av (M),True,False,1382,497.0
+113,subway,40.698666,-73.91971,Brooklyn,Knickerbocker Av (M),True,False,1227,757.0
+114,subway,40.697857,-73.9274,Brooklyn,Central Av (M),True,False,1096,780.0
+118,subway,40.73285,-73.98612,Manhattan,3 Av (L),True,False,632,1107.0
+119,subway,40.730953,-73.98163,Manhattan,1 Av (L),True,False,347,3675.0
+120,subway,40.717304,-73.95687,Brooklyn,Bedford Av (L),True,False,444,6451.0
+122,subway,40.714565,-73.94405,Brooklyn,Graham Av (L),True,False,1019,1802.0
+123,subway,40.711926,-73.94067,Brooklyn,Grand St (L),True,False,847,822.0
+124,subway,40.70774,-73.93985,Brooklyn,Montrose Av (L),True,False,1002,1109.0
+125,subway,40.706154,-73.93314,Brooklyn,Morgan Av (L),True,False,844,883.0
+126,subway,40.706608,-73.92291,Brooklyn,Jefferson St (L),True,False,543,1217.0
+127,subway,40.70381,-73.91843,Brooklyn,DeKalb Av (L),True,False,582,1929.0
+129,subway,40.695602,-73.90408,Queens,Halsey St (L),True,False,660,1251.0
+13,subway,40.745495,-73.98869,Manhattan,"28 St (R,W)",True,False,174,2313.0
+130,subway,40.688763,-73.904045,Brooklyn,Wilson Av (L),True,False,1164,672.0
+131,subway,40.68283,-73.90525,Brooklyn,Bushwick Av-Aberdeen St (L),True,False,1449,348.0
+133,subway,40.675346,-73.9031,Brooklyn,Atlantic Av (L),True,False,1636,401.0
+134,subway,40.66937,-73.90198,Brooklyn,Sutter Av (L),True,False,1260,546.0
+135,subway,40.66404,-73.90057,Brooklyn,Livonia Av (L),True,False,826,468.0
+136,subway,40.658733,-73.89923,Brooklyn,New Lots Av (L),True,False,1265,570.0
+137,subway,40.650574,-73.89948,Brooklyn,East 105 St (L),True,False,1409,1101.0
+138,subway,40.646652,-73.90185,Brooklyn,Canarsie-Rockaway Pkwy (L),True,False,623,2140.0
+14,subway,40.741302,-73.98934,Manhattan,"23 St (R,W)",True,False,129,3304.0
+141,subway,40.67477,-73.95763,Brooklyn,Park Pl (S),True,False,1543,296.0
+143,subway,40.868073,-73.9199,Manhattan,Inwood-207 St (A),True,False,1165,1800.0
+144,subway,40.86549,-73.92727,Manhattan,Dyckman St (A),True,False,1598,1384.0
+145,subway,40.85902,-73.93418,Manhattan,190 St (A),True,False,1910,819.0
+146,subway,40.851696,-73.937965,Manhattan,181 St (A),True,False,1218,1578.0
+147,subway,40.84739,-73.939705,Manhattan,175 St (A),True,False,993,1369.0
+149,subway,40.836014,-73.939896,Manhattan,163 St-Amsterdam Av (C),True,False,113,521.0
+150,subway,40.830517,-73.94151,Manhattan,155 St (C),True,False,432,585.0
+151,subway,40.824783,-73.944214,Manhattan,"145 St (A,C,B,D)",True,False,30,2563.0
+152,subway,40.817894,-73.94765,Manhattan,"135 St (C,B)",True,False,343,913.0
+153,subway,40.811108,-73.95235,Manhattan,"125 St (A,C,B,D)",True,False,102,2554.0
+154,subway,40.805084,-73.95488,Manhattan,"116 St (C,B)",True,False,338,954.0
+155,subway,40.800602,-73.95816,Manhattan,"Cathedral Pkwy (110 St) (C,B)",True,False,274,1313.0
+156,subway,40.796093,-73.96146,Manhattan,"103 St (C,B)",True,False,626,722.0
+157,subway,40.79164,-73.9647,Manhattan,"96 St (C,B)",True,False,941,1600.0
+158,subway,40.78587,-73.96892,Manhattan,"86 St (C,B)",True,False,761,4071.0
+159,subway,40.781433,-73.972145,Manhattan,"81 St-Museum of Natural History (C,B)",True,False,700,3473.0
+16,subway,40.730328,-73.99263,Manhattan,"8 St-NYU (R,W)",True,False,124,4307.0
+160,subway,40.775593,-73.97641,Manhattan,"72 St (C,B)",True,False,1139,2554.0
+162,subway,40.762455,-73.985985,Manhattan,"50 St (C,E)",True,False,48,3110.0
+164,subway,40.75229,-73.99339,Manhattan,"34 St-Penn Station (A,C,E)",True,False,13,9933.0
+165,subway,40.745907,-73.99804,Manhattan,"23 St (C,E)",True,False,79,3251.0
+167,subway,40.732338,-74.000496,Manhattan,"W 4 St-Wash Sq (A,C,E,B,D,F,M)",True,False,2,6020.0
+168,subway,40.726227,-74.00374,Manhattan,"Spring St (C,E)",True,False,203,3131.0
+169,subway,40.720825,-74.005226,Manhattan,"Canal St (A,C,E)",True,False,92,3737.0
+17,subway,40.72433,-73.9977,Manhattan,"Prince St (R,W)",True,False,188,2732.0
+173,subway,40.699337,-73.99053,Brooklyn,"High St (A,C)",True,False,1025,2198.0
+175,subway,40.688484,-73.985,Brooklyn,"Hoyt-Schermerhorn Sts (A,C,G)",True,False,10,1578.0
+176,subway,40.68611,-73.973946,Brooklyn,Lafayette Av (C),True,False,141,974.0
+177,subway,40.68326,-73.965836,Brooklyn,Clinton-Washington Avs (C),True,False,217,1595.0
+179,subway,40.68044,-73.950424,Brooklyn,"Nostrand Av (A,C)",True,False,82,2802.0
+180,subway,40.67992,-73.94086,Brooklyn,Kingston-Throop Avs (C),True,False,98,1067.0
+181,subway,40.679363,-73.93073,Brooklyn,"Utica Av (A,C)",True,False,2,2367.0
+182,subway,40.67882,-73.920784,Brooklyn,Ralph Av (C),True,False,10,785.0
+183,subway,40.67834,-73.91195,Brooklyn,Rockaway Av (C),True,False,8,752.0
+185,subway,40.67454,-73.896545,Brooklyn,Liberty Av (C),True,False,89,422.0
+186,subway,40.67271,-73.89036,Brooklyn,Van Siclen Av (C),True,False,74,540.0
+187,subway,40.67413,-73.88075,Brooklyn,Shepherd Av (C),True,False,99,477.0
+188,subway,40.675377,-73.87211,Brooklyn,"Euclid Av (A,C)",True,False,1,1557.0
+189,subway,40.677044,-73.86505,Brooklyn,Grant Av (A),True,False,845,835.0
+190,subway,40.67937,-73.85899,Queens,80 St (A),True,False,783,729.0
+191,subway,40.679844,-73.85147,Queens,88 St (A),True,False,1519,505.0
+192,subway,40.680428,-73.84386,Queens,Rockaway Blvd (A),True,False,389,1414.0
+193,subway,40.68171,-73.837685,Queens,104 St (A),True,False,2614,301.0
+194,subway,40.68433,-73.83216,Queens,111 St (A),True,False,1860,454.0
+195,subway,40.68595,-73.8258,Queens,Ozone Park-Lefferts Blvd (A),True,False,1291,1121.0
+196,subway,40.672096,-73.83592,Queens,Aqueduct Racetrack (A),True,False,898,203.0
+197,subway,40.668236,-73.83406,Queens,Aqueduct-N Conduit Av (A),True,False,1536,231.0
+198,subway,40.660477,-73.8303,Queens,Howard Beach-JFK Airport (A),True,False,164,954.0
+199,subway,40.608383,-73.815926,Queens,"Broad Channel (A,S)",True,False,7709,60.0
+2,subway,40.77026,-73.91785,Queens,"Astoria Blvd (N,W)",True,False,58,1945.0
+20,subway,40.713284,-74.00698,Manhattan,"City Hall (R,W)",True,False,2218,1786.0
+200,subway,40.588036,-73.813644,Queens,"Beach 90 St (A,S)",True,False,4849,604.0
+201,subway,40.585308,-73.82056,Queens,"Beach 98 St (A,S)",True,False,6579,359.0
+202,subway,40.58321,-73.82756,Queens,"Beach 105 St (A,S)",True,False,8785,531.0
+203,subway,40.580902,-73.835594,Queens,"Rockaway Park-Beach 116 St (A,S)",True,False,4211,458.0
+204,subway,40.590927,-73.79692,Queens,Beach 67 St (A),True,False,3422,642.0
+205,subway,40.592373,-73.78852,Queens,Beach 60 St (A),True,False,3430,259.0
+206,subway,40.59294,-73.77602,Queens,Beach 44 St (A),True,False,4646,127.0
+207,subway,40.595398,-73.76817,Queens,Beach 36 St (A),True,False,4986,139.0
+208,subway,40.600067,-73.76135,Queens,Beach 25 St (A),True,False,3777,262.0
+209,subway,40.603996,-73.7554,Queens,Far Rockaway-Mott Av (A),True,False,3309,667.0
+210,subway,40.87481,-73.87885,Bronx,Norwood-205 St (D),True,False,2308,969.0
+211,subway,40.873245,-73.88714,Bronx,"Bedford Park Blvd (B,D)",True,False,1058,963.0
+212,subway,40.866978,-73.89351,Bronx,"Kingsbridge Rd (B,D)",True,False,1054,941.0
+213,subway,40.861298,-73.89775,Bronx,"Fordham Rd (B,D)",True,False,760,1154.0
+214,subway,40.856094,-73.90074,Bronx,"182-183 Sts (B,D)",True,False,1408,593.0
+215,subway,40.85041,-73.90523,Bronx,"Tremont Av (B,D)",True,False,941,1432.0
+216,subway,40.8459,-73.91013,Bronx,"174-175 Sts (B,D)",True,False,1394,517.0
+217,subway,40.839306,-73.9134,Bronx,"170 St (B,D)",True,False,1229,768.0
+218,subway,40.83377,-73.91844,Bronx,"167 St (B,D)",True,False,1247,1015.0
+22,subway,40.70722,-74.01334,Manhattan,"Rector St (R,W)",True,False,1615,2135.0
+220,subway,40.830135,-73.93821,Manhattan,"155 St (B,D)",True,False,180,411.0
+221,subway,40.754204,-73.94283,Queens,21 St-Queensbridge (M),True,False,1089,1366.0
+222,subway,40.759144,-73.95326,Manhattan,Roosevelt Island (M),True,False,1216,1149.0
+223,subway,40.76463,-73.96611,Manhattan,"Lexington Av/63 St (M,Q)",True,False,33,2604.0
+224,subway,40.763973,-73.97745,Manhattan,57 St (M),True,False,2700,2550.0
+225,subway,40.758663,-73.98133,Manhattan,"47-50 Sts-Rockefeller Ctr (B,D,F,M)",True,False,74,15066.0
+228,subway,40.742878,-73.99282,Manhattan,"23 St (F,M)",True,False,126,3941.0
+231,subway,40.718266,-73.99375,Manhattan,"Grand St (B,D)",True,False,662,3172.0
+232,subway,40.7234,-73.98994,Manhattan,2 Av (F),True,False,102,2603.0
+234,subway,40.713715,-73.99017,Manhattan,East Broadway (F),True,False,141,5171.0
+235,subway,40.701397,-73.98675,Brooklyn,York St (F),True,False,298,2529.0
+236,subway,40.686146,-73.99086,Brooklyn,"Bergen St (F,G)",True,False,211,1622.0
+237,subway,40.6803,-73.99505,Brooklyn,"Carroll St (F,G)",True,False,173,2243.0
+238,subway,40.67358,-73.99596,Brooklyn,"Smith-9 Sts (F,G)",True,False,363,648.0
+240,subway,40.66627,-73.98031,Brooklyn,"7 Av (F,G)",True,False,148,1975.0
+241,subway,40.660366,-73.97949,Brooklyn,"15 St-Prospect Park (F,G)",True,False,522,1507.0
+242,subway,40.650784,-73.97578,Brooklyn,"Fort Hamilton Pkwy (F,G)",True,False,512,1695.0
+243,subway,40.64404,-73.979675,Brooklyn,"Church Av (F,G)",True,False,4,1335.0
+244,subway,40.63612,-73.97817,Brooklyn,Ditmas Av (F),True,False,2127,586.0
+245,subway,40.629753,-73.976974,Brooklyn,18 Av (F),True,False,1961,477.0
+246,subway,40.62532,-73.97613,Brooklyn,Avenue I (F),True,False,3472,247.0
+247,subway,40.62077,-73.975266,Brooklyn,Bay Pkwy (F),True,False,4068,254.0
+248,subway,40.61514,-73.9742,Brooklyn,Avenue N (F),True,False,2818,457.0
+249,subway,40.608944,-73.97302,Brooklyn,Avenue P (F),True,False,2469,480.0
+250,subway,40.603218,-73.97236,Brooklyn,Kings Hwy (F),True,False,2024,664.0
+251,subway,40.59606,-73.97336,Brooklyn,Avenue U (F),True,False,3444,323.0
+252,subway,40.58962,-73.97425,Brooklyn,Avenue X (F),True,False,3595,413.0
+253,subway,40.581013,-73.97457,Brooklyn,Neptune Av (F),True,False,4407,229.0
+254,subway,40.712646,-73.78381,Queens,Jamaica-179 St (F),True,False,68,3476.0
+255,subway,40.71047,-73.7936,Queens,169 St (F),True,False,95,890.0
+256,subway,40.707565,-73.80333,Queens,Parsons Blvd (F),True,False,82,1475.0
+257,subway,40.70546,-73.81071,Queens,Sutphin Blvd (F),True,False,101,803.0
+258,subway,40.70918,-73.82057,Queens,"Briarwood (E,F)",True,False,65,806.0
+259,subway,40.71444,-73.83101,Queens,"Kew Gardens-Union Tpke (E,F)",True,False,3,2913.0
+26,subway,40.690636,-73.98183,Brooklyn,"DeKalb Av (B,Q,R)",True,False,4,2961.0
+260,subway,40.71833,-73.837326,Queens,"75 Av (E,F)",True,False,453,595.0
+261,subway,40.72169,-73.84452,Queens,"Forest Hills-71 Av (E,F,M,R)",True,False,2,5041.0
+262,subway,40.726524,-73.85272,Queens,"67 Av (M,R)",True,False,88,1342.0
+263,subway,40.729847,-73.8616,Queens,"63 Dr-Rego Park (M,R)",True,False,5,1896.0
+264,subway,40.733105,-73.86923,Queens,"Woodhaven Blvd (M,R)",True,False,4,2215.0
+265,subway,40.737015,-73.87722,Queens,"Grand Av-Newtown (M,R)",True,False,4,3172.0
+266,subway,40.742455,-73.88202,Queens,"Elmhurst Av (M,R)",True,False,20,2070.0
+268,subway,40.74967,-73.89845,Queens,"65 St (M,R)",True,False,274,696.0
+269,subway,40.752884,-73.906006,Queens,"Northern Blvd (M,R)",True,False,139,1033.0
+270,subway,40.756313,-73.91333,Queens,"46 St (M,R)",True,False,66,1437.0
+271,subway,40.756878,-73.92074,Queens,"Steinway St (M,R)",True,False,59,2393.0
+272,subway,40.75204,-73.92878,Queens,"36 St (M,R)",True,False,326,621.0
+273,subway,40.748974,-73.93724,Queens,"Queens Plaza (E,F,R)",True,False,122,3183.0
+276,subway,40.760166,-73.97523,Manhattan,"5 Av/53 St (E,F)",True,False,940,5855.0
+277,subway,40.762863,-73.981636,Manhattan,"7 Av (E,B,D)",True,False,8,3434.0
+278,subway,40.70215,-73.80111,Queens,"Jamaica Center-Parsons/Archer (E,J,Z)",True,False,3,4041.0
+279,subway,40.700485,-73.80797,Queens,"Sutphin Blvd-Archer Av-JFK Airport (E,J,Z)",True,False,0,2905.0
+28,subway,40.677315,-73.98311,Brooklyn,Union St (R),True,False,179,1453.0
+280,subway,40.702564,-73.81686,Queens,Jamaica-Van Wyck (E),True,False,786,600.0
+282,subway,40.744064,-73.94972,Queens,21 St (G),True,False,3955,1800.0
+283,subway,40.731354,-73.95445,Brooklyn,Greenpoint Av (G),True,False,2747,4247.0
+284,subway,40.724636,-73.95128,Brooklyn,Nassau Av (G),True,False,2480,2811.0
+286,subway,40.706093,-73.95031,Brooklyn,Broadway (G),True,False,2838,758.0
+287,subway,40.70038,-73.95023,Brooklyn,Flushing Av (G),True,False,2758,534.0
+288,subway,40.69457,-73.94904,Brooklyn,Myrtle-Willoughby Avs (G),True,False,2622,766.0
+289,subway,40.68963,-73.95352,Brooklyn,Bedford-Nostrand Avs (G),True,False,11,1538.0
+290,subway,40.688873,-73.96007,Brooklyn,Classon Av (G),True,False,1098,1037.0
+291,subway,40.688087,-73.96684,Brooklyn,Clinton-Washington Avs (G),True,False,1586,1645.0
+292,subway,40.68712,-73.97537,Brooklyn,Fulton St (G),True,False,979,1974.0
+293,subway,40.889248,-73.89858,Bronx,Van Cortlandt Park-242 St (1),True,False,1556,1054.0
+294,subway,40.884666,-73.90087,Bronx,238 St (1),True,False,589,780.0
+295,subway,40.878857,-73.90483,Bronx,231 St (1),True,False,483,1242.0
+296,subway,40.87456,-73.90983,Manhattan,Marble Hill-225 St (1),True,False,584,648.0
+297,subway,40.869446,-73.915276,Manhattan,215 St (1),True,False,1089,1744.0
+298,subway,40.86462,-73.91882,Manhattan,207 St (1),True,False,391,793.0
+299,subway,40.86053,-73.92554,Manhattan,Dyckman St (1),True,False,663,901.0
+3,subway,40.76678,-73.92148,Queens,"30 Av (N,W)",True,False,95,2430.0
+30,subway,40.665413,-73.992874,Brooklyn,Prospect Av (R),True,False,148,1099.0
+300,subway,40.855225,-73.92941,Manhattan,191 St (1),True,False,1107,946.0
+301,subway,40.849506,-73.93359,Manhattan,181 St (1),True,False,1084,1254.0
+303,subway,40.83404,-73.94489,Manhattan,157 St (1),True,False,1210,1187.0
+304,subway,40.82655,-73.95036,Manhattan,145 St (1),True,False,1345,984.0
+305,subway,40.822006,-73.953674,Manhattan,137 St-City College (1),True,False,146,1252.0
+306,subway,40.815582,-73.958374,Manhattan,125 St (1),True,False,179,1234.0
+307,subway,40.80772,-73.96411,Manhattan,116 St-Columbia University (1),True,False,210,2778.0
+308,subway,40.803967,-73.96685,Manhattan,Cathedral Pkwy (110 St) (1),True,False,109,1767.0
+309,subway,40.799446,-73.968376,Manhattan,103 St (1),True,False,124,1575.0
+31,subway,40.660397,-73.99809,Brooklyn,25 St (R),True,False,206,764.0
+310,subway,40.79392,-73.97232,Manhattan,"96 St (1,2,3)",True,False,16,4782.0
+311,subway,40.788643,-73.97622,Manhattan,86 St (1),True,False,51,3580.0
+312,subway,40.783936,-73.97992,Manhattan,79 St (1),True,False,79,3059.0
+313,subway,40.778454,-73.98197,Manhattan,"72 St (1,2,3)",True,False,6,9065.0
+314,subway,40.77344,-73.98221,Manhattan,66 St-Lincoln Center (1),True,False,62,5059.0
+316,subway,40.761726,-73.98385,Manhattan,50 St (1),True,False,19,4677.0
+318,subway,40.750374,-73.99106,Manhattan,"34 St-Penn Station (1,2,3)",True,False,0,11149.0
+319,subway,40.747215,-73.99336,Manhattan,28 St (1),True,False,63,2122.0
+32,subway,40.655144,-74.00355,Brooklyn,"36 St (D,N,R)",True,False,45,2300.0
+320,subway,40.74408,-73.99566,Manhattan,23 St (1),True,False,58,2246.0
+321,subway,40.74104,-73.99787,Manhattan,18 St (1),True,False,92,1603.0
+323,subway,40.73342,-74.00291,Manhattan,Christopher St-Stonewall (1),True,False,276,3237.0
+324,subway,40.728252,-74.00536,Manhattan,Houston St (1),True,False,288,3359.0
+325,subway,40.722855,-74.00628,Manhattan,Canal St (1),True,False,485,1367.0
+326,subway,40.71932,-74.00689,Manhattan,Franklin St (1),True,False,699,1557.0
+327,subway,40.715477,-74.00927,Manhattan,"Chambers St (1,2,3)",True,False,266,3452.0
+328,subway,40.711834,-74.01219,Manhattan,WTC Cortlandt (1),True,False,447,4589.0
+329,subway,40.70751,-74.01379,Manhattan,Rector St (1),True,False,890,2581.0
+33,subway,40.648937,-74.01001,Brooklyn,45 St (R),True,False,75,1201.0
+333,subway,40.70682,-74.0091,Manhattan,"Wall St (2,3)",True,False,935,4222.0
+334,subway,40.697468,-73.99309,Brooklyn,"Clark St (2,3)",True,False,1628,1546.0
+336,subway,40.690544,-73.98506,Brooklyn,"Hoyt St (2,3)",True,False,848,1177.0
+337,subway,40.688248,-73.98049,Brooklyn,"Nevins St (2,3,4,5)",True,False,8,3171.0
+339,subway,40.68083,-73.9751,Brooklyn,"Bergen St (2,3)",True,False,445,1250.0
+34,subway,40.64507,-74.01403,Brooklyn,53 St (R),True,False,51,1234.0
+340,subway,40.675236,-73.97105,Brooklyn,"Grand Army Plaza (2,3)",True,False,359,2055.0
+341,subway,40.671986,-73.96438,Brooklyn,"Eastern Pkwy-Brooklyn Museum (2,3)",True,False,565,1718.0
+343,subway,40.669846,-73.95046,Brooklyn,Nostrand Av (3),True,False,351,626.0
+344,subway,40.6694,-73.94216,Brooklyn,Kingston Av (3),True,False,325,741.0
+345,subway,40.668896,-73.932945,Brooklyn,"Crown Hts-Utica Av (3,4)",True,False,217,3445.0
+346,subway,40.66472,-73.92261,Brooklyn,Sutter Av-Rutland Rd (3),True,False,553,920.0
+347,subway,40.661453,-73.91633,Brooklyn,Saratoga Av (3),True,False,727,885.0
+348,subway,40.662548,-73.90894,Brooklyn,Rockaway Av (3),True,False,686,684.0
+349,subway,40.663513,-73.90245,Brooklyn,Junius St (3),True,False,813,312.0
+35,subway,40.64136,-74.01788,Brooklyn,"59 St (N,R)",True,False,2,2747.0
+350,subway,40.664635,-73.8949,Brooklyn,Pennsylvania Av (3),True,False,835,467.0
+351,subway,40.665447,-73.8894,Brooklyn,Van Siclen Av (3),True,False,1028,399.0
+352,subway,40.666237,-73.88408,Brooklyn,New Lots Av (3),True,False,694,784.0
+353,subway,40.667885,-73.95068,Brooklyn,"President St-Medgar Evers College (2,5)",True,False,819,779.0
+354,subway,40.662743,-73.95085,Brooklyn,"Sterling St (2,5)",True,False,531,956.0
+355,subway,40.65665,-73.9502,Brooklyn,"Winthrop St (2,5)",True,False,371,1087.0
+356,subway,40.650845,-73.94958,Brooklyn,"Church Av (2,5)",True,False,340,1364.0
+357,subway,40.6451,-73.94896,Brooklyn,"Beverly Rd (2,5)",True,False,524,924.0
+358,subway,40.63997,-73.94841,Brooklyn,"Newkirk Av-Little Haiti (2,5)",True,False,413,1108.0
+359,subway,40.632835,-73.94764,Brooklyn,"Flatbush Av-Brooklyn College (2,5)",True,False,234,2577.0
+36,subway,40.634968,-74.02338,Brooklyn,Bay Ridge Av (R),True,False,466,1818.0
+360,subway,40.852463,-73.82812,Bronx,Pelham Bay Park (6),True,False,347,1156.0
+361,subway,40.84681,-73.832565,Bronx,Buhre Av (6),True,False,629,768.0
+362,subway,40.843864,-73.83632,Bronx,Middletown Rd (6),True,False,1454,453.0
+363,subway,40.839893,-73.84295,Bronx,Westchester Sq-E Tremont Av (6),True,False,455,525.0
+364,subway,40.836487,-73.84704,Bronx,Zerega Av (6),True,False,1211,490.0
+365,subway,40.834255,-73.85122,Bronx,Castle Hill Av (6),True,False,354,948.0
+366,subway,40.833225,-73.86082,Bronx,Parkchester (6),True,False,117,2308.0
+367,subway,40.83151,-73.867615,Bronx,St Lawrence Av (6),True,False,147,655.0
+368,subway,40.82952,-73.87452,Bronx,Morrison Av-Soundview (6),True,False,101,1064.0
+369,subway,40.828583,-73.87916,Bronx,Elder Av (6),True,False,94,951.0
+37,subway,40.62974,-74.02551,Brooklyn,77 St (R),True,False,615,1568.0
+370,subway,40.826527,-73.886284,Bronx,Whitlock Av (6),True,False,302,308.0
+371,subway,40.82095,-73.89055,Bronx,Hunts Point Av (6),True,False,20,1360.0
+372,subway,40.816105,-73.89644,Bronx,Longwood Av (6),True,False,983,514.0
+373,subway,40.81212,-73.9041,Bronx,E 149 St (6),True,False,758,641.0
+374,subway,40.80872,-73.90765,Bronx,E 143 St-St Mary's St (6),True,False,2519,330.0
+375,subway,40.805367,-73.91404,Bronx,Cypress Av (6),True,False,1386,498.0
+376,subway,40.807568,-73.91924,Bronx,Brook Av (6),True,False,908,584.0
+377,subway,40.810474,-73.92614,Bronx,3 Av-138 St (6),True,False,357,996.0
+378,subway,40.886036,-73.87875,Bronx,Woodlawn (4),True,False,592,905.0
+379,subway,40.87975,-73.88466,Bronx,Mosholu Pkwy (4),True,False,384,788.0
+38,subway,40.62269,-74.0284,Brooklyn,86 St (R),True,False,353,1721.0
+380,subway,40.873413,-73.89006,Bronx,Bedford Park Blvd-Lehman College (4),True,False,565,852.0
+381,subway,40.86776,-73.89717,Bronx,Kingsbridge Rd (4),True,False,459,1132.0
+382,subway,40.862804,-73.90103,Bronx,Fordham Rd (4),True,False,408,1011.0
+383,subway,40.858406,-73.90388,Bronx,183 St (4),True,False,447,739.0
+384,subway,40.853455,-73.907684,Bronx,Burnside Av (4),True,False,389,1009.0
+385,subway,40.84848,-73.9118,Bronx,176 St (4),True,False,462,717.0
+386,subway,40.844433,-73.91469,Bronx,Mt Eden Av (4),True,False,475,576.0
+387,subway,40.840076,-73.91779,Bronx,170 St (4),True,False,401,892.0
+388,subway,40.835537,-73.9214,Bronx,167 St (4),True,False,466,1183.0
+39,subway,40.616623,-74.030876,Brooklyn,Bay Ridge-95 St (R),True,False,352,870.0
+391,subway,40.813225,-73.92985,Bronx,"138 St-Grand Concourse (4,5)",True,False,500,741.0
+392,subway,40.80414,-73.93759,Manhattan,"125 St (4,5,6)",True,False,0,4035.0
+393,subway,40.79863,-73.94162,Manhattan,116 St (6),True,False,36,1543.0
+394,subway,40.79502,-73.94425,Manhattan,110 St (6),True,False,40,1364.0
+395,subway,40.7906,-73.94748,Manhattan,103 St (6),True,False,44,1540.0
+396,subway,40.78567,-73.95107,Manhattan,96 St (6),True,False,62,2569.0
+397,subway,40.77949,-73.95559,Manhattan,"86 St (4,5,6)",True,False,1,4860.0
+398,subway,40.77362,-73.95988,Manhattan,77 St (6),True,False,54,3543.0
+399,subway,40.768143,-73.96387,Manhattan,68 St-Hunter College (6),True,False,199,4080.0
+4,subway,40.76182,-73.92551,Queens,"Broadway (N,W)",True,False,92,2191.0
+403,subway,40.746082,-73.98208,Manhattan,33 St (6),True,False,164,3972.0
+404,subway,40.74307,-73.98426,Manhattan,28 St (6),True,False,155,2969.0
+405,subway,40.739864,-73.9866,Manhattan,23 St-Baruch College (6),True,False,153,3987.0
+407,subway,40.730053,-73.99107,Manhattan,Astor Pl (6),True,False,198,2001.0
+409,subway,40.7223,-73.99714,Manhattan,Spring St (6),True,False,214,2205.0
+41,subway,40.67705,-73.97237,Brooklyn,"7 Av (B,Q)",True,False,1495,1921.0
+413,subway,40.707558,-74.01186,Manhattan,"Wall St (4,5)",True,False,892,2914.0
+414,subway,40.70482,-74.01407,Manhattan,"Bowling Green (4,5)",True,False,562,3510.0
+416,subway,40.903126,-73.85062,Bronx,Wakefield-241 St (2),True,False,554,517.0
+417,subway,40.89838,-73.85438,Bronx,"Nereid Av (2,5)",True,False,793,446.0
+418,subway,40.893192,-73.857475,Bronx,"233 St (2,5)",True,False,489,531.0
+419,subway,40.888023,-73.860344,Bronx,"225 St (2,5)",True,False,582,515.0
+42,subway,40.661613,-73.96225,Brooklyn,"Prospect Park (B,Q,S)",True,False,7,4195.0
+420,subway,40.883896,-73.86263,Bronx,"219 St (2,5)",True,False,625,455.0
+421,subway,40.87785,-73.86626,Bronx,"Gun Hill Rd (2,5)",True,False,363,783.0
+422,subway,40.871357,-73.867165,Bronx,"Burke Av (2,5)",True,False,550,398.0
+423,subway,40.865463,-73.867355,Bronx,"Allerton Av (2,5)",True,False,466,689.0
+424,subway,40.857193,-73.867615,Bronx,"Pelham Pkwy (2,5)",True,False,308,1053.0
+425,subway,40.848827,-73.868454,Bronx,"Bronx Park East (2,5)",True,False,607,375.0
+426,subway,40.841892,-73.87349,Bronx,"E 180 St (2,5)",True,False,4,1274.0
+427,subway,40.840294,-73.88005,Bronx,"West Farms Sq-E Tremont Av (2,5)",True,False,250,714.0
+428,subway,40.837288,-73.88773,Bronx,"174 St (2,5)",True,False,267,715.0
+429,subway,40.829994,-73.89187,Bronx,"Freeman St (2,5)",True,False,324,551.0
+43,subway,40.655293,-73.961494,Brooklyn,Parkside Av (Q),True,False,700,2572.0
+430,subway,40.824074,-73.89307,Bronx,"Simpson St (2,5)",True,False,284,1048.0
+431,subway,40.82218,-73.896736,Bronx,"Intervale Av (2,5)",True,False,405,421.0
+432,subway,40.819584,-73.90177,Bronx,"Prospect Av (2,5)",True,False,323,793.0
+433,subway,40.81649,-73.90781,Bronx,"Jackson Av (2,5)",True,False,373,659.0
+434,subway,40.81611,-73.917755,Bronx,"3 Av-149 St (2,5)",True,False,336,2174.0
+436,subway,40.82388,-73.93647,Manhattan,Harlem-148 St (3),True,False,1744,474.0
+437,subway,40.82042,-73.93625,Manhattan,145 St (3),True,False,2323,517.0
+438,subway,40.814228,-73.94077,Manhattan,"135 St (2,3)",True,False,262,1171.0
+439,subway,40.807755,-73.945496,Manhattan,"125 St (2,3)",True,False,306,1618.0
+44,subway,40.650528,-73.96298,Brooklyn,"Church Av (B,Q)",True,False,520,2131.0
+440,subway,40.802097,-73.94962,Manhattan,"116 St (2,3)",True,False,307,1077.0
+441,subway,40.799076,-73.95182,Manhattan,"110 St-Malcolm X Plaza (2,3)",True,False,305,1214.0
+442,subway,40.8883,-73.83083,Bronx,Eastchester-Dyre Av (5),True,False,1315,708.0
+443,subway,40.878662,-73.83859,Bronx,Baychester Av (5),True,False,1711,469.0
+444,subway,40.869526,-73.84638,Bronx,Gun Hill Rd (5),True,False,997,906.0
+445,subway,40.858986,-73.85536,Bronx,Pelham Pkwy (5),True,False,3304,520.0
+446,subway,40.854362,-73.8605,Bronx,Morris Park (5),True,False,4086,549.0
+447,subway,40.7596,-73.83003,Queens,Flushing-Main St (7),True,False,534,6444.0
+448,subway,40.754623,-73.84563,Queens,Mets-Willets Point (7),True,False,634,17152.0
+449,subway,40.75173,-73.85533,Queens,111 St (7),True,False,9,2586.0
+45,subway,40.64403,-73.96449,Brooklyn,Beverley Rd (Q),True,False,744,1098.0
+450,subway,40.749866,-73.8627,Queens,103 St-Corona Plaza (7),True,False,40,4121.0
+451,subway,40.749146,-73.86953,Queens,Junction Blvd (7),True,False,6,4109.0
+452,subway,40.74841,-73.87661,Queens,90 St-Elmhurst Av (7),True,False,9,2599.0
+453,subway,40.747658,-73.8837,Queens,82 St-Jackson Hts (7),True,False,11,1515.0
+455,subway,40.746326,-73.8964,Queens,69 St (7),True,False,629,1042.0
+456,subway,40.74563,-73.902985,Queens,61 St-Woodside (7),True,False,429,2581.0
+457,subway,40.74415,-73.91255,Queens,52 St (7),True,False,543,1094.0
+458,subway,40.743134,-73.918434,Queens,46 St-Bliss St (7),True,False,476,2048.0
+459,subway,40.743782,-73.92402,Queens,40 St-Lowery St (7),True,False,556,2228.0
+46,subway,40.640926,-73.96389,Brooklyn,Cortelyou Rd (Q),True,False,729,1012.0
+460,subway,40.744587,-73.931,Queens,33 St-Rawson St (7),True,False,400,2090.0
+461,subway,40.750584,-73.9402,Queens,"Queensboro Plaza (7,N,W)",True,False,333,2074.0
+463,subway,40.742214,-73.94891,Queens,Hunters Point Av (7),True,False,1959,3422.0
+464,subway,40.742626,-73.95358,Queens,Vernon Blvd-Jackson Av (7),True,False,1225,3429.0
+47,subway,40.635082,-73.96279,Brooklyn,"Newkirk Plaza (B,Q)",True,False,674,1674.0
+471,subway,40.755882,-74.00191,Manhattan,34 St-Hudson Yards (7),True,False,1278,6858.0
+475,subway,40.784317,-73.94715,Manhattan,96 St (Q),True,False,48,3013.0
+476,subway,40.77789,-73.95179,Manhattan,86 St (Q),True,False,64,4841.0
+477,subway,40.7688,-73.95843,Manhattan,72 St (Q),True,False,45,3941.0
+48,subway,40.62927,-73.96164,Brooklyn,Avenue H (Q),True,False,1255,463.0
+49,subway,40.62504,-73.9608,Brooklyn,Avenue J (Q),True,False,906,717.0
+5,subway,40.756805,-73.92957,Queens,"36 Av (N,W)",True,False,108,936.0
+50,subway,40.61762,-73.9594,Brooklyn,Avenue M (Q),True,False,896,720.0
+501,staten_island_railway,40.64375,-74.07365,Staten Island,St George (SIR),True,False,185,1673.0
+502,staten_island_railway,40.636948,-74.07484,Staten Island,Tompkinsville (SIR),True,False,2978,91.0
+51,subway,40.60867,-73.95773,Brooklyn,"Kings Hwy (B,Q)",True,False,168,2562.0
+52,subway,40.5993,-73.95593,Brooklyn,Avenue U (Q),True,False,656,957.0
+53,subway,40.595245,-73.95516,Brooklyn,Neck Rd (Q),True,False,1160,792.0
+54,subway,40.586895,-73.954155,Brooklyn,"Sheepshead Bay (B,Q)",True,False,593,1831.0
+55,subway,40.57762,-73.96137,Brooklyn,"Brighton Beach (B,Q)",True,False,549,1432.0
+56,subway,40.576313,-73.9685,Brooklyn,Ocean Pkwy (Q),True,False,1848,478.0
+57,subway,40.576126,-73.97594,Brooklyn,"W 8 St-NY Aquarium (F,Q)",True,False,1516,1737.0
+58,subway,40.577423,-73.98123,Brooklyn,"Coney Island-Stillwell Av (D,F,N,Q)",True,False,3,10333.0
+59,subway,40.646294,-73.99432,Brooklyn,9 Av (D),True,False,71,1240.0
+6,subway,40.75288,-73.932755,Queens,"39 Av-Dutch Kills (N,W)",True,False,297,554.0
+60,subway,40.640915,-73.9943,Brooklyn,Fort Hamilton Pkwy (D),True,False,102,556.0
+601,subway,40.737797,-73.997734,Manhattan,"14 St/6 Av (1,2,3,L,F,M)",True,False,0,10961.0
+602,subway,40.735065,-73.99042,Manhattan,"14 St-Union Sq (4,5,6,L,N,Q,R,W)",True,False,0,12235.0
+603,subway,40.818394,-73.92703,Bronx,"149 St-Grand Concourse (2,4,5)",True,False,2,1360.0
+604,subway,40.82795,-73.92574,Bronx,"161 St-Yankee Stadium (4,B,D)",True,False,2,15601.0
+605,subway,40.840637,-73.93985,Manhattan,"168 St-Washington Hts (1,A,C)",True,False,2,3254.0
+606,subway,40.747143,-73.94503,Queens,"Court Sq-23 St (7,E,F,G)",True,False,2,5554.0
+607,subway,40.74964,-73.987885,Manhattan,"34 St-Herald Sq (B,D,F,M,N,Q,R,W)",True,False,1,14332.0
+608,subway,40.67056,-73.989044,Brooklyn,"4 Av-9 St (F,G,R)",True,False,8,2766.0
+609,subway,40.75402,-73.98327,Manhattan,"42 St-Bryant Pk/5 Av (7,B,D,F,M)",True,False,3,11173.0
+61,subway,40.63626,-73.99479,Brooklyn,50 St (D),True,False,552,407.0
+610,subway,40.75199,-73.977356,Manhattan,"Grand Central-42 St (4,5,6,7,S)",True,False,3,25023.0
+611,subway,40.755745,-73.98758,Manhattan,"Times Sq-42 St/Port Authority Bus Terminal (1,2,3,7,A,C,E,N,Q,R,W,S)",True,False,0,19205.0
+612,subway,40.757328,-73.97049,Manhattan,"Lexington Av/51-53 Sts (6,E,F)",True,False,3,12264.0
+613,subway,40.762592,-73.96761,Manhattan,"Lexington Av/59 St (4,5,6,N,R,W)",True,False,3,8173.0
+614,subway,40.768272,-73.981834,Manhattan,"59 St-Columbus Circle (1,A,C,B,D)",True,False,4,9695.0
+615,subway,40.625656,-73.99663,Brooklyn,"62 St/New Utrecht Av (D,N)",True,False,58,1135.0
+616,subway,40.746746,-73.891365,Queens,"Jackson Hts-Roosevelt Av/74 St-Broadway (7,E,F,M,R)",True,False,3,8841.0
+617,subway,40.684162,-73.97779,Brooklyn,"Atlantic Av-Barclays Ctr (2,3,4,5,B,D,N,Q,R)",True,False,2,8675.0
+618,subway,40.740334,-74.00214,Manhattan,"14 St/8 Av (A,C,E,L)",True,False,1,7242.0
+619,subway,40.725605,-73.99543,Manhattan,"Broadway-Lafayette St/Bleecker St (6,B,D,F,M)",True,False,0,5463.0
+62,subway,40.631435,-73.995476,Brooklyn,55 St (D),True,False,560,255.0
+620,subway,40.69324,-73.99064,Brooklyn,"Borough Hall/Court St (2,3,4,5,R)",True,False,2,7430.0
+621,subway,40.678898,-73.90436,Brooklyn,"Broadway Junction (A,C,J,Z,L)",True,False,1,1189.0
+622,subway,40.713154,-74.00377,Manhattan,"Brooklyn Bridge-City Hall/Chambers St (4,5,6,J,Z)",True,False,7,5209.0
+623,subway,40.7187,-74.00058,Manhattan,"Canal St (6,J,Z,N,Q,R,W)",True,False,3,6850.0
+624,subway,40.712605,-74.00955,Manhattan,"Chambers St/WTC/Park Place/Cortlandt St (2,3,A,C,E,R,W)",True,False,1,15300.0
+625,subway,40.718464,-73.98778,Manhattan,"Delancey St-Essex St (F,M,J,Z)",True,False,2,3328.0
+626,subway,40.670513,-73.95869,Brooklyn,"Franklin Av-Medgar Evers College/Botanic Garden (2,3,4,5,S)",True,False,5,2511.0
+627,subway,40.68099,-73.95634,Brooklyn,"Franklin Av (C,S)",True,False,8,754.0
+628,subway,40.71009,-74.007835,Manhattan,"Fulton St (2,3,4,5,A,C,J,Z)",True,False,2,15266.0
+629,subway,40.71343,-73.95084,Brooklyn,"Metropolitan Av/Lorimer St (G,L)",True,False,2,2826.0
+630,subway,40.699623,-73.91199,Brooklyn,"Myrtle-Wyckoff Avs (M,L)",True,False,3,3355.0
+635,subway,40.702576,-74.01333,Manhattan,"Whitehall St-South Ferry (1,R,W)",True,False,4,5657.0
+636,subway,40.69226,-73.98664,Brooklyn,"Jay St-MetroTech (A,C,F,R)",True,False,1,7732.0
+64,subway,40.61959,-73.99886,Brooklyn,71 St (D),True,False,147,872.0
+65,subway,40.613503,-74.00061,Brooklyn,79 St (D),True,False,198,1005.0
+66,subway,40.607952,-74.00174,Brooklyn,18 Av (D),True,False,128,974.0
+67,subway,40.604557,-73.99817,Brooklyn,20 Av (D),True,False,169,795.0
+68,subway,40.601875,-73.99373,Brooklyn,Bay Pkwy (D),True,False,99,1230.0
+69,subway,40.597706,-73.98683,Brooklyn,25 Av (D),True,False,135,833.0
+70,subway,40.58884,-73.983765,Brooklyn,Bay 50 St (D),True,False,708,543.0
+71,subway,40.635063,-74.01172,Brooklyn,8 Av (N),True,False,68,1140.0
+72,subway,40.631386,-74.00535,Brooklyn,Fort Hamilton Pkwy (N),True,False,141,1158.0
+74,subway,40.62067,-73.99042,Brooklyn,18 Av (N),True,False,263,807.0
+75,subway,40.61741,-73.98502,Brooklyn,20 Av (N),True,False,640,772.0
+76,subway,40.611816,-73.98185,Brooklyn,Bay Pkwy (N),True,False,128,1154.0
+77,subway,40.603924,-73.980354,Brooklyn,Kings Hwy (N),True,False,126,970.0
+78,subway,40.597473,-73.97913,Brooklyn,Avenue U (N),True,False,352,643.0
+79,subway,40.59272,-73.97823,Brooklyn,86 St (N),True,False,986,441.0
+8,subway,40.764812,-73.97335,Manhattan,"5 Av/59 St (N,R,W)",True,False,1195,3028.0
+80,subway,40.700493,-73.82829,Queens,"121 St (J,Z)",True,False,2413,306.0
+81,subway,40.69742,-73.83634,Queens,111 St (J),True,False,3173,376.0
+82,subway,40.69518,-73.84433,Queens,"104 St (J,Z)",True,False,3064,476.0
+83,subway,40.69388,-73.85158,Queens,"Woodhaven Blvd (J,Z)",True,False,2493,669.0
+84,subway,40.692436,-73.86001,Queens,85 St-Forest Pkwy (J),True,False,3162,855.0
+85,subway,40.691322,-73.86714,Queens,"75 St-Elderts Ln (J,Z)",True,False,3317,730.0
+86,subway,40.68994,-73.87255,Brooklyn,Cypress Hills (J),True,False,4291,299.0
+87,subway,40.683193,-73.87379,Brooklyn,"Crescent St (J,Z)",True,False,289,797.0
+88,subway,40.68141,-73.880035,Brooklyn,"Norwood Av (J,Z)",True,False,953,814.0
+89,subway,40.679947,-73.884636,Brooklyn,Cleveland St (J),True,False,1109,378.0
+9,subway,40.764664,-73.98066,Manhattan,"57 St-7 Av (N,Q,R,W)",True,False,81,5016.0
+90,subway,40.678024,-73.891685,Brooklyn,"Van Siclen Av (J,Z)",True,False,996,541.0
+91,subway,40.67699,-73.89865,Brooklyn,"Alabama Av (J,Z)",True,False,997,230.0
+93,subway,40.68289,-73.91045,Brooklyn,"Chauncey St (J,Z)",True,False,669,400.0
+94,subway,40.68637,-73.91656,Brooklyn,Halsey St (J),True,False,579,938.0
+95,subway,40.68963,-73.92227,Brooklyn,"Gates Av (J,Z)",True,False,576,1089.0
+96,subway,40.69334,-73.92882,Brooklyn,Kosciuszko St (J),True,False,559,923.0
+97,subway,40.69721,-73.93565,Brooklyn,"Myrtle Av (M,J,Z)",True,False,206,1855.0
+98,subway,40.70026,-73.941124,Brooklyn,"Flushing Av (M,J)",True,False,355,965.0
+99,subway,40.70387,-73.94741,Brooklyn,"Lorimer St (M,J)",True,False,430,570.0
+TRAM1,tram,40.761337,-73.96416,Manhattan,RI Tramway (Manhattan),True,False,3462,832.0
+TRAM2,tram,40.75734,-73.95412,Manhattan,RI Tramway (Roosevelt),True,False,3930,954.0
