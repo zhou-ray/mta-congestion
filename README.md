@@ -1,6 +1,6 @@
 # NYC Subway Demand Intelligence
 
-[Prediction intervals](results/intervals/README.md) · [Hourly demand benchmark](results/demand/benchmark.md) · [Data readiness](results/demand/README.md) · [Evaluation protocol](results/demand/protocol.md)
+[Private forecast feed](results/network/README.md) · [Prediction intervals](results/intervals/README.md) · [Hourly demand benchmark](results/demand/benchmark.md) · [Data readiness](results/demand/README.md) · [Evaluation protocol](results/demand/protocol.md)
 
 Across 424 subway complexes, XGBoost corrections to a rolling mean reduced retrospective hourly entry MAE by 9.0% against the selected seasonal median under a simulated 14-day delay. The public planner below still uses historical frequencies.
 

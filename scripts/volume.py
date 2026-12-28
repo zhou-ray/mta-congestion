@@ -77,16 +77,25 @@ def batch(entries, days, delay, rng=None):
     if delay < 1 or not 364 <= stop <= len(entries):
         raise ValueError("Insufficient history or invalid delay")
     history = entries[stop-364:stop]
+    first = (days[0]-START).days
+    actual = entries[first:first+len(days)]
+    sample = None
+    if rng is not None:
+        sample = np.isfinite(actual) & (rng.random(actual.shape) < .25)
+    x, mask, count = features(history, end, days, sample)
+    return x, actual, mask, count
+
+
+def features(history, end, days, sample=None):
+    """Generate R6 inputs from exactly 364 observed calendar days, without labels."""
+    if days[0] <= end or not days.equals(pd.date_range(days[0], periods=len(days))):
+        raise ValueError("Expected consecutive dates after the cutoff")
     values = seasonal(history, end)
     times = pd.date_range(days[0], periods=24*len(days), freq="h")
     valid = times.tz_localize(ZONE, ambiguous="NaT", nonexistent="NaT").notna()
     eligible = valid.reshape(-1, 1, 24)
     supported = eligible & (values["support"][days.weekday] >= 20)
-    first = (days[0]-START).days
-    actual = entries[first:first+len(days)]
-    mask = supported.copy()
-    if rng is not None:
-        mask &= np.isfinite(actual) & (rng.random(mask.shape) < .25)
+    mask = supported if sample is None else supported & sample
     d, s, h = np.where(mask)
     w = days.weekday.to_numpy()[d]
     x = {key: val[w,s,h] for key, val in values.items()}
@@ -96,8 +105,7 @@ def batch(entries, days, delay, rng=None):
              after=holiday_flags(days-one)[d], weekend=w>=5,
              sat=values["R1"][5,s,h], sun=values["R1"][6,s,h],
              active=np.isfinite(history[-7:]).any(axis=(0,2))[s])
-    return (pd.DataFrame(x, dtype="float32"), actual, mask,
-            int(valid.sum()*entries.shape[1]))
+    return pd.DataFrame(x, dtype="float32"), mask, int(valid.sum()*history.shape[1])
 
 
 def select(scores, order):
