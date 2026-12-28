@@ -9,7 +9,7 @@ from scripts.build_demand_map import SOURCE, render, verified_issue
 from scripts.network_forecast import digest
 
 STAGING = Path("data/cache/dashboard-releases")
-APP = ("destinations.js", "demand_map.js", "demand_map.css")
+APP = ("destinations.js", "demand_map.js", "demand_map.css", "dashboard-notices.txt")
 LIBS = ("leaflet.js", "leaflet.css", "maplibre-gl.js", "maplibre-gl.css", "bridge.js")
 
 
@@ -36,6 +36,8 @@ def stage(root=STAGING):
                     stations=[{"id": s["id"]} for s in manifest["stations"]],
                     days={d: {"sha256": r["sha256"]} for d, r in manifest["days"].items()})
     html = render(metadata)
+    html = html.replace("NYC Subway Demand · Geography preview", "NYC Subway Demand · Forecast")
+    html = html.replace("</header>", '<a id="credits" hidden href="dashboard-notices.txt">Software notices</a></header>')
     root.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=root) as scratch:
         site = Path(scratch)/"site"

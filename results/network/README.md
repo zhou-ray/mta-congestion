@@ -105,3 +105,22 @@ The initial December 27 issue produced 100 files totaling 30,129,725 bytes befor
 - Run the full test suite. Build twice and confirm both runs report the same path.
 - Test a subdirectory mount, open a copied link with two pins, change the date and verify that only the selected JSON day loads. Try a date outside the archive and verify the warning.
 - Keep the existing public planner available until the new URL, refresh job, model provisioning, stale-data policy and rollback have been verified. The GitHub Pages source at this stage is the main branch root. No automated publication is installed for this new dashboard.
+
+## Sprint 16B · Side-by-side Pages release
+
+The original root redirect and rolling planner keep their existing paths and schedule. The independent static forecast snapshot uses `/mta-congestion/dashboard/`. The initial issue covers December 28, 2026 through March 27, 2027. It contains rounded demand and reference values, interval endpoints and support information. The trained model, raw data, full-precision archives, and scoring history stay local.
+
+From a clean release branch with the Sprint 16A prerequisites, run
+
+    PYTHONPATH=data/cache/geo/lib python -m scripts.dashboard_release prepare
+    python -m unittest discover -s tests
+
+Prepare rebuilds and checks the staging directory, refuses extra files and writes versioned assets before switching the local index. It never pushes. Inspect the dashboard-only diff. Include only reviewed browser files in a separate release commit. GitHub Pages serves the root of main. Publishing a release makes those files part of public Git history. After the Pages build, run
+
+    python -m scripts.dashboard_release verify-live
+
+This checks the served dashboard and referenced files, the original redirect and the planner against the current checkout. Use a checkout at the deployed commit, and retry after cache propagation if needed. Open a deep link on mobile and desktop and select a different day.
+
+### Rollback
+
+Revert only the dashboard release commit on an up-to-date main branch, then push normally. The first rollback withdraws the new dashboard and its README link. The original planner remains available. For subsequent releases, restoring only the prior dashboard index also works while previous versioned assets are retained. Verify both paths after Pages rebuilds. Rollback cannot remove already published data from Git history. Avoid recurring commits of forecast grids. Automated publication needs a separate artifact delivery path before the next phase.

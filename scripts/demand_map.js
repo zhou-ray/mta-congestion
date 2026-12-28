@@ -178,6 +178,12 @@ function startForecast(){
   hour.value=view.hour;
   let rows=null,request=0,layer=view.layer,failed=false;
   if(issue.transport==='json'){
+    const credits=el('credits');
+    credits.hidden=false;
+    const footer=document.createElement('p');
+    footer.innerHTML='Independent project using MTA ridership data. Forecasts are estimates. <a href="../visualizations/forecast.html">Open the historical planner</a> · ';
+    footer.append(credits);
+    el('guide').append(footer);
     const share=document.createElement('button');
     share.id='share';
     share.textContent='Copy link';
