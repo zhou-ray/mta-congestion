@@ -230,6 +230,19 @@ for(const [name,lat,lon] of [['BRONX',40.86,-73.825],['QUEENS',40.725,-73.80],['
  L.marker([lat,lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'area',html:name,iconSize:[90,16]})}).addTo(map)
 }
 function focusLines(){lines(service?[service]:selected?.routes||[])}
+// Leaflet can defer a hover until moveend when a drag crosses a station.
+let moving=false;
+map.on('movestart',()=>{
+ moving=true;
+ for(const m of markers.values()){
+  if(m.isTooltipOpen()&&!m.getTooltip().options.permanent)m.closeTooltip();
+ }
+ focusLines();
+});
+map.on('tooltipopen',({tooltip})=>{
+ if(moving&&!tooltip.options.permanent)map.closeTooltip(tooltip);
+});
+map.on('moveend',()=>queueMicrotask(()=>{moving=false}));
 function style(){
  const visible=map.getZoom()<14&&!service&&!demand?.individual()?rollup(matches,hubs):matches;
  const set=new Set(visible), big=map.getZoom()>12;
@@ -298,7 +311,7 @@ function searchStations(query){
 const stationRenderer=L.svg({pane:'stations'});
 for(const p of items){
  const m=L.circleMarker(p.ll,{renderer:stationRenderer,pane:'stations',bubblingMouseEvents:false}).bindTooltip(label(p),{direction:'top',offset:[0,-6]});
- m.on('click',()=>choose(p)).on('mouseover',()=>lines(service?[service]:p.routes)).on('mouseout',focusLines);
+ m.on('click',()=>choose(p)).on('mouseover',()=>{if(!moving)lines(service?[service]:p.routes)}).on('mouseout',focusLines);
  markers.set(p.id,m)
 }
 const networkBounds=L.latLngBounds(points.map(p=>p.ll));
