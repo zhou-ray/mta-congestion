@@ -4,6 +4,10 @@
 
 Across 424 subway complexes, XGBoost corrections to a rolling mean reduced retrospective hourly entry MAE by 9.0% against the selected seasonal median under a simulated 14-day delay. The public planner below still uses historical frequencies.
 
+**[Explore the subway demand dashboard](https://zhou-ray.github.io/mta-congestion/dashboard/)**
+
+Compare hourly station entries with typical demand and view prediction intervals for individual stations. Check the issue date and data cutoff in the dashboard. These independent forecasts estimate entries, not train occupancy. The historical planner refreshes separately.
+
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
 Pick a station and a New York departure hour. The planner shows how often that hour was busy on matching weekdays over the latest 52 complete weeks of available data and suggests a quieter option within two hours when available. A busy hour reaches the station’s 2023 80th percentile for entries. Entries measure station demand. They cannot tell you how crowded a particular train will be.

@@ -104,23 +104,36 @@ The initial December 27 issue produced 100 files totaling 30,129,725 bytes befor
 
 - Run the full test suite. Build twice and confirm both runs report the same path.
 - Test a subdirectory mount, open a copied link with two pins, change the date and verify that only the selected JSON day loads. Try a date outside the archive and verify the warning.
-- Keep the existing public planner available until the new URL, refresh job, model provisioning, stale-data policy and rollback have been verified. The GitHub Pages source at this stage is the main branch root. No automated publication is installed for this new dashboard.
+- Keep the existing public planner available until the new URL, refresh job, model provisioning, stale-data policy and rollback have been verified. Sprint 16B describes the Pages deployment configuration.
 
-## Sprint 16B · Side-by-side Pages release
+## Sprint 16B · GitHub Actions deployment
 
-The original root redirect and rolling planner keep their existing paths and schedule. The independent static forecast snapshot uses `/mta-congestion/dashboard/`. The initial issue covers December 28, 2026 through March 27, 2027. It contains rounded demand and reference values, interval endpoints and support information. The trained model, raw data, full-precision archives, and scoring history stay local.
+The root redirect still opens the historical planner. The separate dashboard path is `/mta-congestion/dashboard/`. The first approved snapshot covers December 28, 2026 through March 27, 2027. Only rounded forecasts, reference values, interval endpoints, support information and web assets belong in this release. The full-precision archive, scoring history, trained model and raw feeds stay local. Never commit generated dashboard files.
 
-From a clean release branch with the Sprint 16A prerequisites, run
+### Build and review
 
-    PYTHONPATH=data/cache/geo/lib python -m scripts.dashboard_release prepare
+From a clean branch with the Sprint 16A prerequisites and a new output filename, run
+
+    PYTHONPATH=data/cache/geo/lib python -m scripts.dashboard_release package --bundle data/cache/new-dashboard.zip
     python -m unittest discover -s tests
 
-Prepare rebuilds and checks the staging directory, refuses extra files and writes versioned assets before switching the local index. It never pushes. Inspect the dashboard-only diff. Include only reviewed browser files in a separate release commit. GitHub Pages serves the root of main. Publishing a release makes those files part of public Git history. After the Pages build, run
+The command verifies the private issue and geography before creating a ZIP. Review the 101-file allowlist and recorded SHA-256 digest. The ZIP contains the client code as well as the forecast, so rebuild it when either changes. Do not upload unreviewed files.
 
-    python -m scripts.dashboard_release verify-live
+### Deployment
 
-This checks the served dashboard and referenced files, the original redirect and the planner against the current checkout. Use a checkout at the deployed commit, and retry after cache propagation if needed. Open a deep link on mobile and desktop and select a different day.
+The ZIP is a public GitHub Release asset, separate from Git history. The release pointer in `results/network/pages.json` records the approved asset ID and digest. The Pages workflow checks this digest before extracting, validates the browser file inventory, and copies only the dashboard, existing landing page and visualizations. It omits other repository paths. Use a fresh directory for each local rehearsal.
+
+    python -m scripts.dashboard_release assemble --bundle data/cache/new-dashboard.zip --site data/cache/pages-check
+    python -m http.server 8000 --bind 127.0.0.1 --directory data/cache/pages-check
+
+Only main may deploy. Run **Publish subway site** on main to publish the current pointer. A successful scheduled planner refresh also invokes it after committing planner changes. The dashboard remains pinned until its release pointer changes. The build does not run inference or refresh forecast dates.
+
+Run the following from a checkout matching the live planner and with the same assembled dashboard. It checks all 101 active dashboard files, the original redirect and the planner.
+
+    python -m scripts.dashboard_release verify-live --site data/cache/pages-check
+
+Check desktop and mobile deep links, the forecast date selector, and a second daily JSON request. The artifact contains one snapshot at a time. A tab open across releases may need to reload before selecting another date.
 
 ### Rollback
 
-Revert only the dashboard release commit on an up-to-date main branch, then push normally. The first rollback withdraws the new dashboard and its README link. The original planner remains available. For subsequent releases, restoring only the prior dashboard index also works while previous versioned assets are retained. Verify both paths after Pages rebuilds. Rollback cannot remove already published data from Git history. Avoid recurring commits of forecast grids. Automated publication needs a separate artifact delivery path before the next phase.
+An assembly failure leaves the previous Pages deployment intact. For a broken new snapshot, restore the prior reviewed asset ID and digest via a normal commit, then dispatch the Pages workflow and run live verification. Keep prior approved assets available for this purpose. To withdraw the initial dashboard, return Pages to the original main branch root and restore the planner workflow's branch-build step. Verify the root and planner. This does not retract downloaded files.
