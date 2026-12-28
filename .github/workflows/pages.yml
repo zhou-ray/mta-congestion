@@ -3,14 +3,15 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches: [feat/sprint-16b]
+    branches: [main]
+    paths: [results/network/pages.json]
 permissions: {}
 concurrency:
   group: subway-pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/sprint-16b'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
