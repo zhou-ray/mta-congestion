@@ -55,13 +55,16 @@ function startForecast(){
   const cache=new Map();
   const lookup=id=>rows?.[24*index.get(id)+Number(hour.value)];
   const values=new Map();
-  function summary(p){
+  function summaryText(p){
     const v=values.get(p.id);
     if(!rows)return '';
-    if(!v)return '<small>Unavailable</small>';
+    if(!v)return 'Unavailable';
     const text=layer==='width'?(v.width==null?'See individual ranges':number(v.width)+' entries wide'):
       layer==='change'?pct(v.change)+' vs. typical':number(v.expected)+' expected entries';
-    return '<small class="summary">'+text+'</small>';
+    return text;
+  }
+  function summary(p){
+    return '<small class="summary">'+summaryText(p)+'</small>';
   }
   function card(p){
     const v=values.get(p.id);
@@ -137,7 +140,7 @@ function startForecast(){
   function selectHour(h){
     pause();
     hour.value=h;
-    draw();
+    draw(true);
   }
   play.onclick=()=>{
     if(timer!==null)return pause();
@@ -146,11 +149,11 @@ function startForecast(){
     timer=setInterval(()=>{
       hour.selectedIndex++;
       if(+hour.value===23)pause();
-      draw();
-    },1500);
+      draw(true);
+    },750);
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-  function draw(){
+  function draw(hourOnly=false){
     play.disabled=!rows;
     values.clear();
     if(rows)for(const p of items)values.set(p.id,volume(p,lookup));
@@ -162,12 +165,22 @@ function startForecast(){
     const replay=date.value<today?'Historical replay · ':'';
     el('source').textContent=replay+'New York time · Issued '+issue.issued.slice(0,10)+' · Data through '+issue.cutoff;
     el('previous').disabled=+hour.value===0;el('next').disabled=+hour.value===23;
-    const scroll=document.querySelector('aside').scrollTop;
-    const open=[...el('results').querySelectorAll('details')].map(d=>d.open);
-    refresh(false,true);
+    if(hourOnly){
+      // An hour change leaves the search results, order and expanded groups intact.
+      for(const node of el('results').querySelectorAll('.summary')){
+        const id=node.closest('[data-id]').dataset.id;
+        node.textContent=summaryText({id});
+      }
+      style();
+      context(matches);
+    }else{
+      const scroll=document.querySelector('aside').scrollTop;
+      const open=[...el('results').querySelectorAll('details')].map(d=>d.open);
+      refresh(false,true);
+      el('results').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+      document.querySelector('aside').scrollTop=scroll;
+    }
     compare();
-    el('results').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
-    document.querySelector('aside').scrollTop=scroll;
     if(selected)detail(selected);
     map.invalidateSize();
   }

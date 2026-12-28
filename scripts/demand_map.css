@@ -26,3 +26,6 @@ main{flex:1;min-height:0;height:auto}
 #play{width:64px;padding:10px 0;background:#0b5860;color:white;border-color:transparent}
 #play:disabled{opacity:.5}
 @media(max-width:760px){#forecastControls .row button{padding:9px 6px}#forecastControls .row{font-size:13px}#forecastControls select{padding-inline:1px;font-size:13px}#play{width:52px}}
+@media(prefers-reduced-motion:no-preference){
+  .leaflet-stations-pane path{transition:fill .32s ease,fill-opacity .32s ease}
+}

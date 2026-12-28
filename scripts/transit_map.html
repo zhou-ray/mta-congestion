@@ -274,8 +274,9 @@ function searchStations(query){
  return available.filter(p=>[p.name,p.avenue,p.area,p.line,p.borough,...p.aliases]
    .some(a=>(' '+normalize(a)).includes(' '+q)));
 }
+const stationRenderer=L.svg({pane:'stations'});
 for(const p of items){
- const m=L.circleMarker(p.ll,{pane:'stations',bubblingMouseEvents:false}).bindTooltip(label(p),{direction:'top',offset:[0,-6]});
+ const m=L.circleMarker(p.ll,{renderer:stationRenderer,pane:'stations',bubblingMouseEvents:false}).bindTooltip(label(p),{direction:'top',offset:[0,-6]});
  m.on('click',()=>choose(p)).on('mouseover',()=>lines(service?[service]:p.routes)).on('mouseout',focusLines);
  markers.set(p.id,m)
 }
