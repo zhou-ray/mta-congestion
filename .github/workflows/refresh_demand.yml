@@ -1,0 +1,55 @@
+name: Refresh demand
+on:
+  schedule:
+    - cron: '47 12 * * 1,4'
+  workflow_dispatch:
+permissions: {}
+concurrency: demand-refresh
+jobs:
+  refresh:
+    permissions:
+      contents: write
+    if: github.ref == 'refs/heads/main' && github.repository == 'zhou-ray/mta-congestion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data/cache/planner
+          key: planner-v1-${{ github.run_id }}
+          restore-keys: planner-v1-
+      - run: pip install -r requirements.txt
+      - run: python -u -m scripts.refresh_demand
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+      - run: python -m scripts.publish_demand
+        env:
+          GH_TOKEN: ${{ github.token }}
+  deploy:
+    needs: refresh
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+  cleanup:
+    needs: deploy
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -m scripts.publish_demand cleanup
+        env:
+          GH_TOKEN: ${{ github.token }}

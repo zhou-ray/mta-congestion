@@ -28,7 +28,7 @@ def assets():
     return files
 
 
-def stage(root=STAGING):
+def stage(root=STAGING, static_assets=None):
     issue, manifest, prefix = verified_issue()
     metadata = dict(transport="json", folder=prefix, timezone=manifest["timezone"],
                     issued=manifest["issued"], cutoff=manifest["cutoff"],
@@ -41,7 +41,7 @@ def stage(root=STAGING):
     with TemporaryDirectory(dir=root) as scratch:
         site = Path(scratch)/"site"
         (site/prefix).mkdir(parents=True)
-        for name, raw in assets().items():
+        for name, raw in (assets() if static_assets is None else static_assets).items():
             versioned = sha256(raw).hexdigest()[:16]+"-"+name
             html = html.replace('"'+name+'"', '"'+versioned+'"')
             (site/versioned).write_bytes(raw)
