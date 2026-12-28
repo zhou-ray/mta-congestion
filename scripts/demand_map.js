@@ -31,7 +31,8 @@ function startForecast(){
       <div class="row"><select id="date" aria-label="Forecast date"></select>
       <button id="previous" aria-label="Previous hour">‹</button>
       <select id="hour" aria-label="New York hour"></select>
-      <button id="next" aria-label="Next hour">›</button></div>
+      <button id="next" aria-label="Next hour">›</button>
+      <button id="play" disabled>Play</button></div>
       <div id="layers"></div>
       <small id="source"></small>
     </div>`);
@@ -122,12 +123,35 @@ function startForecast(){
   el('pins').addEventListener('click',e=>{
     const h=e.target.dataset.hour;
     if(h===undefined)return;
-    hour.value=h;
-    draw();
+    selectHour(h);
     el('pins').querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });
   demand={compare,summary,card,context,individual:()=>layer==='width',symbol:p=>marker(values.get(p.id),layer)};
+  const play=el('play');
+  let timer=null;
+  function pause(){
+    clearInterval(timer);
+    timer=null;
+    play.textContent='Play';
+  }
+  function selectHour(h){
+    pause();
+    hour.value=h;
+    draw();
+  }
+  play.onclick=()=>{
+    if(timer!==null)return pause();
+    if(+hour.value===23)selectHour(0);
+    play.textContent='Pause';
+    timer=setInterval(()=>{
+      hour.selectedIndex++;
+      if(+hour.value===23)pause();
+      draw();
+    },1500);
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   function draw(){
+    play.disabled=!rows;
     values.clear();
     if(rows)for(const p of items)values.set(p.id,volume(p,lookup));
     const spec=layers[layer];
@@ -148,6 +172,7 @@ function startForecast(){
     map.invalidateSize();
   }
   async function loadDay(){
+    pause();
     const token=++request, day=date.value;
     document.title='Loading forecast';
     failed=false;rows=cache.get(day);draw();
@@ -179,9 +204,9 @@ function startForecast(){
     const btn=document.createElement('button');btn.textContent=spec.title;btn.dataset.layer=key;
     btn.onclick=()=>{layer=key;draw()};el('layers').append(btn);
   }
-  hour.onchange=draw;date.onchange=loadDay;
-  el('previous').onclick=()=>{hour.selectedIndex--;draw()};
-  el('next').onclick=()=>{hour.selectedIndex++;draw()};
+  hour.onchange=()=>selectHour(hour.value);date.onchange=loadDay;
+  el('previous').onclick=()=>selectHour(+hour.value-1);
+  el('next').onclick=()=>selectHour(+hour.value+1);
   map.invalidateSize();refresh();loadDay();
 }
 if(typeof module!=='undefined')module.exports={volume,marker};

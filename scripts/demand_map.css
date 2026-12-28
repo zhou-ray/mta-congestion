@@ -22,3 +22,7 @@ main{flex:1;min-height:0;height:auto}
 .daily button{background:transparent;border:0;padding:0;min-width:0;border-radius:0;z-index:1}
 .daily button:hover,.daily button:focus-visible{background:#16618722}
 .ticks{display:grid;grid-template-columns:repeat(4,1fr);font-size:11px;color:#526877;margin:4px 0 18px}
+
+#play{width:64px;padding:10px 0;background:#0b5860;color:white;border-color:transparent}
+#play:disabled{opacity:.5}
+@media(max-width:760px){#forecastControls .row button{padding:9px 6px}#forecastControls .row{font-size:13px}#forecastControls select{padding-inline:1px;font-size:13px}#play{width:52px}}
