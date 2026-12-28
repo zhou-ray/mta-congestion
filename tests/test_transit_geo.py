@@ -6,6 +6,15 @@ from scripts.transit_geo import route, services, PENN
 
 
 class TransitGeoTests(unittest.TestCase):
+    def test_street_groups(self):
+        from scripts.transit_geo import street_layer
+        geom = {"coordinates": [[[-74, 40.7], [-73.97, 40.71]]]}
+        local, wide = street_layer([dict(the_geom=geom, streetwidth=w) for w in (30, 54, 55)])
+        self.assertEqual(len(local["lines"]), 2)
+        self.assertFalse(local["wide"])
+        self.assertTrue(wide["wide"])
+        self.assertEqual(local["bounds"], [[40.7, -74], [40.71, -73.97]])
+
     def test_park_detail_levels(self):
         from scripts.transit_geo import park_level
         self.assertEqual([park_level(n) for n in (1, 5, 39, 40, 800)], [14,12,12,10,10])

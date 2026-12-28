@@ -18,6 +18,11 @@ SOURCES = {
     "5f5g-n3cz.json": URL+"5f5g-n3cz.json?%24limit=5000",
     "39hk-dx4f.json": URL+"39hk-dx4f.json?%24limit=5000",
     "parks.json": "https://data.cityofnewyork.us/resource/xhvt-s4va.geojson?$limit=10000",
+    "streets.json": (
+        "https://data.cityofnewyork.us/resource/inkn-q76z.json?$select=the_geom,streetwidth"
+        "&$where=boroughcode%20in%20(%271%27,%272%27,%273%27,%274%27)"
+        "%20and%20rw_type%20in%20(%271%27,%272%27,%273%27)&$order=objectid&$limit=200000"
+    ),
     "nta.json": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500",
     "routes.zip": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_supplemented.zip",
     **{f"{lib}.{ext}": f"https://unpkg.com/{lib}@{ver}/dist/{lib}.{ext}"
@@ -70,6 +75,23 @@ def services(row):
 def feature(geom, **props):
     from shapely.geometry import mapping
     return dict(type="Feature",properties=props,geometry=mapping(geom))
+
+
+def street_layer(records):
+    """Batch nearby segments by width so Leaflet only projects visible groups."""
+    if len(records) >= 200000:
+        raise ValueError("Street query reached its limit")
+    groups = {}
+    for row in records:
+        wide = float(row.get("streetwidth") or 0) >= 55
+        for line in row["the_geom"]["coordinates"]:
+            points = [[round(y, 5), round(x, 5)] for x, y in line]
+            lat, lon = points[0]
+            key = (int(lat * 50), int(lon * 50), wide)
+            groups.setdefault(key, []).append(points)
+    for (_, _, wide), lines in groups.items():
+        ys, xs = zip(*(point for line in lines for point in line))
+        yield dict(wide=wide, bounds=[[min(ys), min(xs)], [max(ys), max(xs)]], lines=lines)
 
 
 def park_level(acres):
@@ -181,7 +203,7 @@ def build():
         p["aliases"] = aliases(ref[p["id"]])
     parks = park_layer(read("parks.json")["features"])
     print("Park levels",Counter(p["level"] for p in parks))
-    return dict(land=land,parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
+    return dict(land=land,streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 
 if __name__=="__main__":

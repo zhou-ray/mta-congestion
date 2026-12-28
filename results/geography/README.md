@@ -31,3 +31,7 @@ Run from the root with project dependencies. Shapely is optional for this build 
     python -m unittest discover -s tests
 
 The builder reuses cached inputs. For refreshed sources use a separate checkout. Compare [hashes](sources.json) and inspect any differences. After reviewing changed data, rerun with --reviewed-geography to update the hashes and audit. Library changes always require independent review. Raw files, dependencies and generated previews stay in the ignored cache. For renderer checks open geo_compare.html and geo_compare.html#gl in separate tabs. Reload after changing the fragment. The document title reports the local startup probe.
+
+### Street context
+
+The offline map uses [NYC Street Centerline](https://data.cityofnewyork.us/d/inkn-q76z) for the four subway boroughs. Roads with reported width of at least 55 feet appear from zoom 11 and the rest from zoom 13. Width is a visual heuristic. Rebuild network.js with the updated template to include the street groups.
