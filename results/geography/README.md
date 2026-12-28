@@ -35,3 +35,9 @@ The builder reuses cached inputs. For refreshed sources use a separate checkout.
 ### Street context
 
 The offline map uses [NYC Street Centerline](https://data.cityofnewyork.us/d/inkn-q76z) for the four subway boroughs. Roads with reported width of at least 55 feet appear from zoom 11 and the rest from zoom 13. Width is a visual heuristic. Rebuild network.js with the updated template to include the street groups.
+
+### Optional online comparison
+
+Run `python -m scripts.transit_geo --fetch` and rebuild the forecast to install the pinned Leaflet bridge. The default view stays local. **Online streets** requests the [OpenFreeMap](https://openfreemap.org/) Positron style, fonts and tiles for the visible area using MapLibre GL JS and WebGL 2. No account or key is needed. The provider can see the requested map area. Remote data and styling can change independently of the pinned offline snapshot.
+
+Compare the two views at the same zoom using **Offline streets**. Check street names near Bryant Park, park labels around Central Park, route filtering and station selection. Cancel during loading or disconnect to check local fallback. A failed request or a 15-second initial timeout restores local geography.

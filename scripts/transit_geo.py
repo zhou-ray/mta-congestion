@@ -24,6 +24,7 @@ SOURCES = {
         "%20and%20rw_type%20in%20(%271%27,%272%27,%273%27)&$order=objectid&$limit=200000"
     ),
     "nta.json": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500",
+    "bridge.js": "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js",
     "routes.zip": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_supplemented.zip",
     **{f"{lib}.{ext}": f"https://unpkg.com/{lib}@{ver}/dist/{lib}.{ext}"
        for lib,ver in [("leaflet","1.9.4"),("maplibre-gl","5.6.1")] for ext in ["js","css"]}

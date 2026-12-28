@@ -17,7 +17,7 @@ def build():
     if digest(issue/"manifest.json") != latest["sha256"]:
         raise ValueError("Latest manifest checksum mismatch")
     manifest = verify(issue)
-    for asset in ("network.js","leaflet.js","leaflet.css"):
+    for asset in ("network.js","leaflet.js","leaflet.css","maplibre-gl.js","maplibre-gl.css","bridge.js"):
         if not (DEST/asset).exists():
             raise FileNotFoundError("Build scripts.transit_geo first")
     prefix = "days-"+latest["sha256"][:16]

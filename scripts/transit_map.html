@@ -1,7 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NYC Subway Demand · Geography preview</title>
 <link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="maplibre-gl.css">
 <style>
+#base{position:absolute;z-index:500;right:10px;top:87px;font-size:12px;background:white;padding:7px;border-radius:7px;box-shadow:0 1px 6px #1233}
+#base[aria-pressed=true]{background:#123047;color:white}
 *{box-sizing:border-box}body{margin:0;font:15px Arial;color:#142c3e;background:#f5f6f3}header,.row,.badges,nav{display:flex;align-items:center;gap:10px}header{height:62px;background:#10263a;color:white;padding:0 22px}header strong{font-size:21px;letter-spacing:-.7px}header span{color:#91e0d2;font-size:12px;letter-spacing:1px;margin-left:auto}
 main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}aside{padding:20px;background:white;overflow:auto;z-index:3;box-shadow:2px 0 10px #20334515}#map{background:#d1e6ec;height:100%;font-family:Arial}section{position:relative;min-width:0}input,button{font:inherit;border:1px solid #d9e1e5;border-radius:9px;color:inherit;background:white;padding:10px}button{cursor:pointer}button:hover,button.active{border-color:#007871;background:#e8f7f4}input[type=search]{width:100%;padding:12px}h2{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#506879;margin:20px 0 10px}h1{font-size:23px;letter-spacing:-.7px;margin:0 0 6px}.badges{flex-wrap:wrap;gap:5px;margin:8px 0}.bullet{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;font-weight:700;font-size:14px;padding:0;border:none}button.bullet{width:28px;height:28px;font-size:16px}button.bullet:hover,button.bullet.active{outline:2px solid #142c3e;outline-offset:2px}small,p{color:#4f6576;line-height:1.45;font-size:13px}.station{width:100%;text-align:left;margin:0 0 6px;display:block}.station .badges{margin-bottom:0}.row{justify-content:space-between}.leaflet-tooltip{border:0;border-radius:8px;padding:10px;font-size:14px}.leaflet-tooltip .badges{margin-bottom:0}nav{position:absolute;z-index:500;top:14px;left:14px;background:white;border-radius:10px;padding:6px 12px;box-shadow:0 2px 10px #18394922;font-size:13px}nav button{padding:7px}#detail{position:absolute;z-index:500;bottom:28px;left:16px;background:white;box-shadow:0 2px 14px #1232;border-radius:14px;width:min(340px,calc(100% - 32px));padding:18px}#detail:empty{display:none}.area{font:bold 12px Arial;white-space:nowrap;letter-spacing:2px;color:#53687c;text-shadow:0 0 4px white;pointer-events:none}.leaflet-control-attribution{font-size:10px!important}#count{color:#537181;font-size:12px}#group{width:100%;font-weight:bold}a{color:#006960}
 @media(max-width:760px){header{height:48px}header strong{font-size:17px}header span{font-size:10px}main{display:flex;flex-direction:column;height:auto}section{order:-1;height:54dvh}aside{padding:14px;overflow:visible}#detail{bottom:22px;padding:12px;width:min(280px,90%)}h1{font-size:18px}.leaflet-control-attribution{max-width:290px}nav{top:9px;left:8px}}
@@ -19,8 +22,8 @@ main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}asi
 <p id="filter">Daytime routes · Select a bullet to isolate a service.</p>
 <div class="row"><button id="group">Penn Station</button><button id="wtc">WTC / Oculus</button></div><div id="pins"></div>
 <div class="row"><h2>Stations</h2><span id="count"></span></div><p id="notice" aria-live="polite"></p><div id="results"></div></aside>
-<section><div id="map"></div><nav><label><input type="checkbox" id="show" checked> Service lines</label><button id="reset">Full network</button></nav><div id="detail" aria-live="polite"></div></section></main>
-<script src="leaflet.js"></script><script src="network.js"></script><script src="destinations.js"></script>
+<section><div id="map"></div><nav><label><input type="checkbox" id="show" checked> Service lines</label><button id="reset">Full network</button></nav><button id="base" aria-pressed="false" title="Load streets from OpenFreeMap over the internet">Online streets</button><div id="detail" aria-live="polite"></div></section></main>
+<script src="leaflet.js"></script><script src="maplibre-gl.js"></script><script src="bridge.js"></script><script src="network.js"></script><script src="destinations.js"></script>
 <script>
 const el=id=>document.getElementById(id), esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const map=L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:0.25,minZoom:9,maxZoom:16}).setView([40.745,-73.94],11);
@@ -50,6 +53,67 @@ function showStreets(){
 }
 map.on('moveend',showStreets);
 showStreets();
+// Keep local geography underneath until the first complete vector frame.
+const base=el('base'), vectorPane=map.createPane('vectorBase');
+Object.assign(vectorPane.style,{zIndex:417,pointerEvents:'none',visibility:'hidden'});
+let online=null;
+function offline(message='Online streets'){
+ const previous=online;
+ online=null;
+ vectorPane.style.visibility='hidden';
+ if(previous){
+  clearTimeout(previous.timer);
+  previous.request.abort();
+  if(previous.layer)previous.layer.remove();
+ }
+ base.setAttribute('aria-pressed','false');
+ base.textContent=message;
+}
+window.addEventListener('offline',()=>{if(online)offline('Retry online');});
+base.onclick=async()=>{
+ if(online)return offline();
+ if(!document.createElement('canvas').getContext('webgl2')){
+  base.textContent='WebGL unavailable';
+  base.disabled=true;
+  return;
+ }
+ const active=online={request:new AbortController()};
+ const fail=()=>{if(online===active)offline('Retry online');};
+ active.timer=setTimeout(fail,15000);
+ base.textContent='Cancel loading';
+ try{
+  const response=await fetch('https://tiles.openfreemap.org/styles/positron',{signal:active.request.signal});
+  if(!response.ok)throw Error(response.status);
+  const style=await response.json();
+  if(active!==online)return;
+  // Preserve the local palette and avoid competing transit symbols.
+  style.layers=style.layers.filter(l=>! /^(railway|highway-shield|road_shield|label_|boundary)/.test(l.id));
+  for(const l of style.layers){
+   if(l.id==='water')l.paint['fill-color']='#d1e6ec';
+   if(l.id==='park'||l.id==='landcover_wood')l.paint['fill-color']='#c1ddbb';
+   if(l.id==='background')l.paint['background-color']='#f6f5ee';
+   if(l.id==='highway_minor'){
+    l.paint['line-color']='#aab4b7';
+    l.paint['line-width']=['interpolate',['linear'],['zoom'],10,.25,12,1,15,2.4];
+    l.paint['line-opacity']=['interpolate',['linear'],['zoom'],10,.15,12,.8,15,1];
+   }
+   if(/^highway_(major|motorway)/.test(l.id)&&l.type==='line')l.paint['line-color']=l.id.endsWith('_inner')?'#fafaf6':'#a2adb1';
+  }
+  const layer=L.maplibreGL({style,pane:'vectorBase',interactive:false});
+  active.layer=layer;
+  layer.addTo(map);
+  const gl=layer.getMaplibreMap();
+  gl.on('error',()=>queueMicrotask(fail));
+  gl.on('webglcontextlost',fail);
+  gl.once('idle',()=>{
+   if(active!==online)return;
+   clearTimeout(active.timer);
+   vectorPane.style.visibility='visible';
+   base.setAttribute('aria-pressed','true');
+   base.textContent='Offline streets';
+  });
+ }catch(error){console.warn(error);fail();}
+};
 const parkLayers=new Map();
 const labelZoom={
  M010:12,B073:12,Q099:12,X092:12,X039:12,Q015:12,Q021:12,Q001Group:12,B057:12,
