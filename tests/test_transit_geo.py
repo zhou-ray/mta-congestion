@@ -22,3 +22,13 @@ class TransitGeoTests(unittest.TestCase):
         penn = {p["id"]:p["avenue"] for p in rows if p["name"]=="34 St-Penn Station"}
         self.assertEqual(penn, PENN)
         self.assertEqual(penn, {"164":"8th Ave","318":"7th Ave"})
+
+    def test_aliases_are_search_terms_only(self):
+        from scripts.transit_geo import aliases, LANDMARKS
+        self.assertEqual(set(LANDMARKS["MSG"]), set(PENN))
+        self.assertEqual(set(LANDMARKS["Oculus"]), {"328", "624"})
+        row = dict(complex_id="611", constituent_station_names="Times Sq-42 St; 42 St-Port Authority Bus Terminal")
+        terms = aliases(row)
+        for term in ["Times Sq-42 St", "Port Authority", "Times Square"]:
+            self.assertIn(term, terms)
+        self.assertNotIn("Penn Station", terms)

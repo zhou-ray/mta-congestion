@@ -7,11 +7,11 @@ main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}asi
 @media(max-width:760px){header{height:48px}header strong{font-size:17px}header span{font-size:10px}main{display:flex;flex-direction:column;height:auto}section{order:-1;height:54dvh}aside{padding:14px;overflow:visible}#detail{bottom:22px;padding:12px;width:min(280px,90%)}h1{font-size:18px}.leaflet-control-attribution{max-width:290px}nav{top:9px;left:8px}}
 </style>
 <header><strong>NYC Subway Demand</strong><span>NETWORK STUDY</span></header>
-<main><aside><input id="search" type="search" placeholder="Station, neighborhood or avenue" aria-label="Search stations">
+<main><aside><input id="search" type="search" placeholder="Station, landmark or neighborhood" aria-label="Search stations">
 <h2>Filter by service</h2><div id="services" class="badges"></div>
 <p id="filter">Daytime routes · Select a bullet to isolate a service.</p>
-<button id="group">Penn Station · Both avenues</button>
-<div class="row"><h2>Stations</h2><span id="count"></span></div><div id="results"></div></aside>
+<button id="group">Find Penn Station</button>
+<div class="row"><h2>Stations</h2><span id="count"></span></div><p id="notice" aria-live="polite"></p><div id="results"></div></aside>
 <section><div id="map"></div><nav><label><input type="checkbox" id="show" checked> Service lines</label><button id="reset">Full network</button></nav><div id="detail" aria-live="polite"></div></section></main>
 <script src="leaflet.js"></script><script src="network.js"></script>
 <script>
@@ -29,7 +29,7 @@ return '<'+tag+' class="bullet" data-service="'+r+'" aria-label="'+name+'" title
 const badges=p=>'<div class="badges">'+p.routes.map(r=>bullet(r)).join('')+'</div>';
 const locationText=p=>[p.avenue||p.area,p.line?p.line+" line":"",p.borough].filter(Boolean).join(' · ');
 const label=p=>'<b>'+esc(p.name)+'</b><br><small>'+esc(locationText(p))+'</small>'+badges(p);
-let selected=[],service='',matches=[];
+let selected=null,service='',matches=[];
 const points=network.points.map(f=>({...f.properties,ll:f.geometry.coordinates.slice().reverse()})).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})||a.id.localeCompare(b.id));
 const markers=new Map();
 function lines(routes=[]){
@@ -40,16 +40,16 @@ function lines(routes=[]){
 for(const [name,lat,lon] of [['BRONX',40.86,-73.825],['QUEENS',40.725,-73.80],['BROOKLYN',40.645,-73.976],['MANHATTAN',40.79,-73.967]]){
  L.marker([lat,lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'area',html:name,iconSize:[90,16]})}).addTo(map)
 }
-function focusLines(){lines(service?[service]:selected.flatMap(p=>p.routes))}
+function focusLines(){lines(service?[service]:selected?.routes||[])}
 function style(){
  const set=new Set(matches), big=map.getZoom()>12;
- for(const p of points){const on=selected.includes(p),m=markers.get(p.id);
+ for(const p of points){const on=selected===p,m=markers.get(p.id);
  if(!set.has(p)){m.remove();continue}
  if(!map.hasLayer(m))m.addTo(map);
  m.setStyle({fillColor:on?'#ffbb49':'white',color:'#132a3d',weight:on?3:1.3,fillOpacity:1}).setRadius(on?8:big?4.5:2.3);
  if(on)m.bringToFront();
  if(p.avenue){
-  const tooltip=m.getTooltip(), permanent=on&&selected.length===2;
+  const tooltip=m.getTooltip(), permanent=matches.length===2&&matches.every(q=>q.avenue);
   if(!!tooltip.options.permanent!==permanent){
     m.unbindTooltip().bindTooltip(permanent?p.avenue:label(p),permanent?
       {permanent:true,direction:p.id==='164'?'left':'right',offset:[p.id==='164'?-6:6,0]}:
@@ -58,34 +58,50 @@ function style(){
  }}
  focusLines()
 }
-function choose(group){
- selected=group;style();
- el('detail').innerHTML=group.length===1?'<h1>'+esc(group[0].name)+'</h1><small>'+esc(locationText(group[0]))+'</small>'+badges(group[0])+'<small>Complex '+group[0].id+' · Daytime service</small>':'<h1>Penn Station</h1><small>Two separate subway complexes</small>'+group.map(p=>'<div class="row"><b>'+p.avenue+'</b>'+badges(p)+'</div>').join('');
- map.setView(L.latLngBounds(group.map(p=>p.ll)).getCenter(),group.length===1?14:15,{animate:false});if(innerWidth<=760)map.panBy([0,55],{animate:false})
+function choose(p){
+ selected=p;style();
+ el('detail').innerHTML='<h1>'+esc(p.name)+'</h1><small>'+esc(locationText(p))+'</small>'+badges(p)+'<small>Complex '+p.id+' · Daytime service</small>';
+ map.setView(p.ll,14,{animate:false});if(innerWidth<=760)map.panBy([0,55],{animate:false})
+}
+function normalize(text){
+ return text.toLowerCase().replace(/(\d+)(st|nd|rd|th)\b/g,'$1')
+  .replace(/\bstreet\b/g,'st').replace(/\bave(nue)?\b/g,'av').replace(/\bsquare\b/g,'sq')
+  .replace(/\bcenter\b/g,'ctr').replace(/\bpark\b/g,'pk').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function searchStations(query){
+ const q=normalize(query);
+ const available=points.filter(p=>!service||p.routes.includes(service));
+ if(!q)return available;
+ const exact=available.filter(p=>[p.name,...p.aliases].some(a=>normalize(a)===q));
+ if(exact.length)return exact;
+ return available.filter(p=>[p.name,p.avenue,p.area,p.line,p.borough,...p.aliases]
+   .some(a=>(' '+normalize(a)).includes(' '+q)));
 }
 for(const p of points){
  const m=L.circleMarker(p.ll,{pane:'stations'}).bindTooltip(label(p),{direction:'top',offset:[0,-6]});
- m.on('click',()=>choose([p])).on('mouseover',()=>lines(service?[service]:p.routes)).on('mouseout',focusLines);
+ m.on('click',()=>choose(p)).on('mouseover',()=>lines(service?[service]:p.routes)).on('mouseout',focusLines);
  markers.set(p.id,m)
 }
 function refresh(fit=true){
- selected=[];el('detail').innerHTML='';
+ selected=null;el('detail').innerHTML='';
  const query=el('search').value.toLowerCase().trim();
- matches=points.filter(p=>(!service||p.routes.includes(service))&&[p.name,p.avenue,p.area,p.line,p.borough].join(' ').toLowerCase().includes(query));
+ matches=searchStations(query);
  el('count').textContent=matches.length+' / 424';
+ el('notice').textContent=matches.length===2&&matches.every(p=>p.avenue)?
+  'The concourse connects both sides. Changing subway complexes requires exiting and re-entering the fare gates.':'';
  el('results').innerHTML=matches.map(p=>'<button class="station" data-id="'+p.id+'">'+label(p)+'</button>').join('')||'<p>No matching stations. Try a shorter name.</p>';
  el('filter').textContent=service?(shuttle[service]?shuttle[service]+' shuttle':service+' train')+' · Daytime stops':'Daytime routes · Select a bullet to isolate a service.';
  for(const b of el('services').children)b.classList.toggle('active',b.dataset.service===service);
  style();
  if(fit&&matches.length)map.fitBounds(matches.map(p=>p.ll),{padding:[35,50],maxZoom:14,animate:false})
 }
-el('results').onclick=e=>{const b=e.target.closest('button');if(b)choose([matches.find(p=>p.id===b.dataset.id)])};
+el('results').onclick=e=>{const b=e.target.closest('button');if(b)choose(matches.find(p=>p.id===b.dataset.id))};
 el('services').innerHTML=Object.keys(network.palette).sort((a,b)=>Number(!!shuttle[a])-Number(!!shuttle[b])).map(k=>bullet(k,'button')).join('');
 el('services').onclick=e=>{const r=e.target.dataset.service;if(r){service=service===r?'':r;el('search').value='';refresh()}};
 el('show').onchange=e=>{if(e.target.checked)lineLayer.addTo(map);else lineLayer.remove();focusLines()};
 el('search').oninput=()=>refresh();
 el('reset').onclick=()=>{service='';el('search').value='';refresh()};
-el('group').onclick=()=>{service='';el('search').value='Penn Station';refresh(false);choose(matches.filter(p=>p.avenue))};
+el('group').onclick=()=>{service='';el('search').value='Penn Station';refresh()};
 map.on('zoomend',style);
 refresh();document.title='Network ready';
 </script></html>

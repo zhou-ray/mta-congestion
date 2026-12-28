@@ -26,6 +26,37 @@ PENN = {"164":"8th Ave", "318":"7th Ave"}
 BORO = dict(M="Manhattan", Bk="Brooklyn", Q="Queens", Bx="Bronx", BX="Bronx")
 
 
+LANDMARKS = {
+    "Penn Station": ("164","318"),
+    "MSG": ("164","318"),
+    "Madison Square Garden": ("164","318"),
+    "Moynihan Train Hall": ("164","318"),
+    "Oculus": ("624","328"),
+    "World Trade Center": ("624","328"),
+    "WTC": ("624","328"),
+    "Grand Central Terminal": ("610",),
+    "Grand Central Madison": ("610",),
+    "Times Square": ("611",),
+    "Port Authority": ("611",),
+    "PABT": ("611",),
+    "74th Street": ("616",),
+    "Jackson Heights": ("616",),
+    "Roosevelt Avenue": ("616",),
+    "Barclays Center": ("617",),
+    "Atlantic Terminal": ("617",),
+    "Bryant Park": ("609",),
+    "Union Square": ("602",),
+    "Herald Square": ("607",),
+    "Yankee Stadium": ("604",),
+}
+
+
+def aliases(row):
+    names = row["constituent_station_names"].split("; ")
+    names.extend(name for name, ids in LANDMARKS.items() if row["complex_id"] in ids)
+    return list(dict.fromkeys(names))
+
+
 def route(raw):
     return {"5 Peak":"5","SF":"FS","ST":"GS","SR":"H"}.get(raw,raw)
 
@@ -77,6 +108,8 @@ def build():
     used = {r for f in points for r in f["properties"]["routes"]}
     if used != {f["properties"]["service"] for f in lines} or len(points)!=424:
         raise ValueError(used.symmetric_difference({f["properties"]["service"] for f in lines}))
+    if not {i for ids in LANDMARKS.values() for i in ids} <= {r["id"] for r in stations}:
+        raise ValueError("Unknown landmark station")
     names = Counter(p["properties"]["name"] for p in points)
     duplicates = [f["properties"] for f in points if names[f["properties"]["name"]]>1]
     physical = read("39hk-dx4f.json")
@@ -104,6 +137,9 @@ def build():
             w.writerow(dict(r,routes=" ".join(r["routes"])))
     print(len(lines),len(used),len(duplicates),len(set(p["name"] for p in duplicates)))
     print("No area",[f["properties"]["name"] for f in points if not f["properties"]["area"]])
+    for f in points:
+        p = f["properties"]
+        p["aliases"] = aliases(ref[p["id"]])
     return dict(land=land,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 
