@@ -167,7 +167,12 @@ LAND_TYPES = {"2500":"cemetery", "2510":"recreation", "2640":"wetland",
               "2650":"beach", "2600":"water", "2610":"water", "2630":"water"}
 
 
-def landscape(read, city, areas):
+# These are continuous beach/boardwalk sites. Mixed parks like Manhattan
+# Beach retain green space outside their mapped shoreline polygons.
+BEACH_SITES = {"Q162Group", "B169"}
+
+
+def landscape(read, city, areas, sites):
     from shapely import prepare, set_precision, union_all, get_parts, MultiLineString
     from shapely.geometry import Point, shape
 
@@ -182,6 +187,8 @@ def landscape(read, city, areas):
             if not city.intersects(geom) or geom.area < 4e-8:
                 continue
             groups[kind].append(geom if geom.is_valid else geom.buffer(0))
+    groups["beach"].extend(shape(site["geometry"]).buffer(0) for site in sites
+                           if site["properties"]["gispropnum"] in BEACH_SITES)
     airports = [g for a,g in areas if a["ntaname"].endswith("Airport")]
     groups["airport"] = airports
     landmarks = {
@@ -220,7 +227,7 @@ def park_layer(records):
     output = []
     for record in records:
         props = record["properties"]
-        if props["borough"] == "R":
+        if props["borough"] == "R" or props["gispropnum"] in BEACH_SITES:
             continue
         geom = shape(record["geometry"])
         if not geom.is_valid:
@@ -311,9 +318,12 @@ def build():
     for f in points:
         p = f["properties"]
         p["aliases"] = aliases(ref[p["id"]])
-    parks = park_layer(read("parks.json")["features"])
+    sites = read("parks.json")["features"]
+    if not BEACH_SITES <= {s["properties"]["gispropnum"] for s in sites}:
+        raise ValueError("Missing beach and boardwalk boundaries")
+    parks = park_layer(sites)
     print("Park levels",Counter(p["level"] for p in parks))
-    return dict(land=land,landscape=landscape(read, city, areas),surroundings=surrounding_land(areas, city),
+    return dict(land=land,landscape=landscape(read, city, areas, sites),surroundings=surrounding_land(areas, city),
                 regionalRoads=list(regional_roads(city)),streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 

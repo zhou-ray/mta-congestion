@@ -52,8 +52,8 @@ styleRegionalRoads();
 map.createPane('parks').style.zIndex=410;
 map.createPane('routes').style.zIndex=420;
 map.createPane('landscape').style.zIndex=412;
-const fills={airport:'#e3e5e3',recreation:'#cce5bb',cemetery:'#b6cdb5',
- wetland:'#a6cfc0',beach:'#efdbac',water:'#add6e4'};
+const fills={airport:'#e3e5e3',recreation:'#cce5bb',cemetery:'#92c59a',
+ wetland:'#a6cfc0',beach:'#f3d599',water:'#add6e4'};
 const pavement='#abb6bb';
 L.geoJSON(network.landscape,{pane:'landscape',interactive:false,smoothFactor:.45,
  style:f=>f.properties.kind==='pavement'?{color:pavement,weight:1,opacity:.75}:

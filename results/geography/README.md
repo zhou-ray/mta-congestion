@@ -4,13 +4,13 @@ Open data/cache/geo/transit_map.html after the local build. The preview uses loc
 
 ## Park landmarks
 
-The local map uses [NYC Parks Functional Parkland](https://data.cityofnewyork.us/d/xhvt-s4va) for orientation. These are simplified park boundaries, not a survey of vegetation or public access. The four subway boroughs include 1,199 rendered features in the pinned snapshot. Small sites under roughly 0.35 acres are omitted. Approximate area determines display priority only.
+The local map uses [NYC Parks Functional Parkland](https://data.cityofnewyork.us/d/xhvt-s4va) for orientation. These are simplified park boundaries, not a survey of vegetation or public access. The four subway boroughs include 1,197 green park features in the pinned snapshot. Small sites under roughly 0.35 acres are omitted. Approximate area determines display priority only.
 
-The citywide view includes 70 large properties. Zoom 12 adds 166 mid-sized properties and hides the borough names. Zoom 14 adds another 963 smaller properties. Park names are hidden at every zoom. All park layers are noninteractive and remain below subway markers. The renderer comparison below predates this layer.
+The citywide view includes 68 large properties. Zoom 12 adds 166 mid-sized properties and hides the borough names. Zoom 14 adds another 963 smaller properties. Park names are hidden at every zoom. All park layers are noninteractive and remain below subway markers. The renderer comparison below predates this layer.
 
 ## Additional land and water features
 
-Both map modes use NYC planimetric [open spaces](https://data.cityofnewyork.us/d/b7j8-z8a7), [hydrography](https://data.cityofnewyork.us/d/pjs3-c3z5) and [airport pavement edges](https://data.cityofnewyork.us/d/vs44-rznx). Sage denotes cemeteries, pale green denotes recreation areas, and teal and sand indicate wetlands and beaches. Water includes reservoirs, ponds and streams. Airport backgrounds follow approximate NYC planning areas. The build checks coverage at Green-Wood, Woodlawn, the Central Park reservoir, JFK and LaGuardia. Vacant lots are excluded. Simplification and a roughly 375 square meter cutoff for open space and water keep the local map compact.
+Both map modes use NYC planimetric [open spaces](https://data.cityofnewyork.us/d/b7j8-z8a7), [hydrography](https://data.cityofnewyork.us/d/pjs3-c3z5) and [airport pavement edges](https://data.cityofnewyork.us/d/vs44-rznx). Rockaway and Coney Island beach and boardwalk properties use sand throughout their land boundaries. Mixed sites such as Manhattan Beach Park retain green outside the mapped beach. Deeper green denotes cemeteries, pale green denotes recreation areas, and teal and sand indicate wetlands and beaches. Water includes reservoirs, ponds and streams. Airport backgrounds follow approximate NYC planning areas. The build checks coverage at Green-Wood, Woodlawn, the Central Park reservoir, JFK and LaGuardia. Vacant lots are excluded. Simplification and a roughly 375 square meter cutoff for open space and water keep the local map compact.
 
 ## Identity checks
 
