@@ -36,10 +36,6 @@ def prepare():
         del frame
 
 
-if __name__ == "__main__":
-    prepare()
-
-
 def load(through):
     coverage = pd.read_csv(OUT/"coverage.csv").query("scope == 'subway' and band == 'all'")
     arrays = []
@@ -101,9 +97,13 @@ def batch(entries, days, delay, rng=None):
              sat=values["R1"][5,s,h], sun=values["R1"][6,s,h],
              active=np.isfinite(history[-7:]).any(axis=(0,2))[s])
     return (pd.DataFrame(x, dtype="float32"), actual, mask,
-            int(valid.sum()*len(IDS)))
+            int(valid.sum()*entries.shape[1]))
 
 
 def select(scores, order):
     limit = min(scores[k] for k in order)*1.005
     return next(k for k in order if scores[k] <= limit)
+
+
+if __name__ == "__main__":
+    prepare()

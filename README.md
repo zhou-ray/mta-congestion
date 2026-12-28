@@ -1,6 +1,8 @@
 # NYC Subway Demand Intelligence
 
-Explore historical station demand and plan departures with the public rolling planner. The next research phase will forecast hourly entry counts across 424 subway complexes. [Data readiness and dashboard scope](results/demand/README.md) · [Regression evaluation protocol](results/demand/protocol.md). Volume forecasts are still in development.
+[Hourly demand benchmark](results/demand/benchmark.md) · [Data readiness](results/demand/README.md) · [Evaluation protocol](results/demand/protocol.md)
+
+Across 424 subway complexes, XGBoost corrections to a rolling mean reduced retrospective hourly entry MAE by 9.0% against the selected seasonal median under a simulated 14-day delay. The public planner below still uses historical frequencies.
 
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 

@@ -1,5 +1,7 @@
 # Sprint 12B · Demand readiness
 
+Follow-up · [Sprint 13 regression results](benchmark.md)
+
 **Proceed to seasonal baselines for reported station entries. Defer system totals.** Only 12,713 of 34,696 eligible hours (36.6%) have records for every subway complex. Even complete station coverage cannot prove that every fare component was reported.
 
 ## What the snapshot supports

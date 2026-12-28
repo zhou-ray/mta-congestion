@@ -1,0 +1,13 @@
+{
+  "baseline": "R2",
+  "candidate": "R6",
+  "checks": {
+    "common": true,
+    "mae": true,
+    "interval": true,
+    "delays": true,
+    "macro": true,
+    "bias": true
+  },
+  "trial": true
+}
