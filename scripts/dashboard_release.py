@@ -6,14 +6,23 @@ import json
 from pathlib import Path
 import re
 
-from scripts.stage_dashboard import APP, LIBS, inventory, stage
-from src.writer import atomic_file
+import shutil
+from zipfile import ZipFile, ZIP_DEFLATED
 
-PUBLIC = Path("dashboard")
+APP = ("destinations.js", "demand_map.js", "demand_map.css", "dashboard-notices.txt")
+LIBS = ("leaflet.js", "leaflet.css", "maplibre-gl.js", "maplibre-gl.css", "bridge.js")
+CONFIG = Path("results/network/pages.json")
+
+
+def inventory(site):
+    return {p.relative_to(site): sha256(p.read_bytes()).hexdigest()
+            for p in site.rglob("*") if p.is_file()}
+
+PUBLIC = Path("data/cache/pages/dashboard")
 BASE = "https://zhou-ray.github.io/mta-congestion/"
 
 
-def check(site, *, strict=True):
+def check(site):
     """Limit the release to browser assets and the current 90 daily grids."""
     html = (site/"index.html").read_text()
     info = json.loads(html.split("const issue=", 1)[1].split(";</script>", 1)[0])
@@ -39,35 +48,35 @@ def check(site, *, strict=True):
                 or files.get(path) != record["sha256"]):
             raise ValueError(f"Invalid forecast day: {day}")
         expected.add(path)
-    if (strict and set(files) != expected) or any(p.is_symlink() for p in site.rglob("*")):
+    if set(files) != expected or any(p.is_symlink() for p in site.rglob("*")):
         raise ValueError("Unexpected files in dashboard release")
     return {path: files[path] for path in expected}
 
 
-def install(site, dest=PUBLIC):
+def package(site, target):
     files = check(site)
-    # Leave previous immutable files available for tabs that still use the old index.
-    for path in sorted(files, key=lambda p: p.name == "index.html"):
-        target = dest/path
-        if dest.is_symlink() or target.parent.is_symlink() or target.is_symlink():
-            raise ValueError(f"Unexpected symlink: {target}")
-        raw = (site/path).read_bytes()
-        if sha256(raw).hexdigest() != files[path]:
-            raise ValueError(f"Release changed: {path}")
-        if target.exists():
-            if target.read_bytes() == raw:
-                continue
-            if path.name != "index.html":
-                raise ValueError(f"Refusing to replace immutable asset: {path}")
-        with atomic_file(target) as tmp:
-            tmp.write_bytes(raw)
-    print(f"Prepared {len(files)} dashboard files locally. No push performed.")
+    with ZipFile(target, "x", compression=ZIP_DEFLATED) as archive:
+        for path in sorted(files):
+            archive.writestr(path.as_posix(), (site/path).read_bytes())
+    print("Bundle SHA-256", sha256(target.read_bytes()).hexdigest())
+
+
+def assemble(bundle, dest, expected):
+    """Build only in a fresh directory. A failed build cannot replace live Pages."""
+    if sha256(bundle.read_bytes()).hexdigest() != expected:
+        raise ValueError("Unapproved release checksum")
+    dest.mkdir(parents=True, exist_ok=False)
+    with ZipFile(bundle) as archive:
+        archive.extractall(dest/"dashboard")
+    check(dest/"dashboard")
+    shutil.copyfile("index.html", dest/"index.html")
+    shutil.copytree("visualizations", dest/"visualizations", ignore=shutil.ignore_patterns(".*"))
+    print("Validated dashboard and copied existing planner and visualizations")
 
 
 def verify_live(site=PUBLIC):
     import requests
-    # After later releases only verify the active version and its referenced files.
-    files = check(site, strict=False)
+    files = check(site)
     urls = {"dashboard/"+p.as_posix(): h for p,h in files.items()}
     for name in ("index.html","visualizations/forecast.html"):
         urls[name] = sha256(Path(name).read_bytes()).hexdigest()
@@ -86,9 +95,15 @@ def verify_live(site=PUBLIC):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["prepare", "verify-live"])
+    parser.add_argument("action", choices=["package", "assemble", "verify-live"])
+    parser.add_argument("--bundle", type=Path, default=Path("data/cache/dashboard.zip"))
+    parser.add_argument("--site", type=Path, default=PUBLIC.parent)
     args = parser.parse_args()
-    if args.action == "prepare":
-        install(stage())
+    config = json.loads(CONFIG.read_text())
+    if args.action == "package":
+        from scripts.stage_dashboard import stage
+        package(stage(), args.bundle)
+    elif args.action == "assemble":
+        assemble(args.bundle, args.site, config["sha256"])
     else:
-        verify_live()
+        verify_live(args.site/"dashboard")

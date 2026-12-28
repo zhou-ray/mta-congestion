@@ -1,0 +1,72 @@
+name: Publish subway site
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [feat/sprint-16b]
+permissions: {}
+concurrency:
+  group: subway-pages-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/sprint-16b'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      planner: ${{ steps.hashes.outputs.planner }}
+      dashboard: ${{ steps.hashes.outputs.dashboard }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Retrieve pinned dashboard bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset=$(jq -er '.asset_id | numbers' results/network/pages.json)
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$asset" > "$RUNNER_TEMP/dashboard.zip"
+      - name: Verify and assemble both applications
+        id: hashes
+        run: |
+          python -m scripts.dashboard_release assemble --bundle "$RUNNER_TEMP/dashboard.zip" --site "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          echo "planner=$(sha256sum visualizations/forecast.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "dashboard=$(sha256sum dashboard/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publish
+      - name: Check both live pages
+        env:
+          BASE: ${{ steps.publish.outputs.page_url }}
+          PLANNER: ${{ needs.build.outputs.planner }}
+          DASHBOARD: ${{ needs.build.outputs.dashboard }}
+        run: |
+          for attempt in {1..20}; do
+            suffix="?run=$GITHUB_RUN_ID-$attempt"
+            if curl -fsS "${BASE%/}/visualizations/forecast.html$suffix" -o planner.html &&
+               curl -fsS "${BASE%/}/dashboard/$suffix" -o dashboard.html &&
+               echo "$PLANNER  planner.html" | sha256sum -c - &&
+               echo "$DASHBOARD  dashboard.html" | sha256sum -c -; then
+              exit 0
+            fi
+            sleep 12
+          done
+          exit 1

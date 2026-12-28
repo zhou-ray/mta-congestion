@@ -5,12 +5,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from scripts import transit_geo as geo
+from scripts.dashboard_release import APP, LIBS, inventory
 from scripts.build_demand_map import SOURCE, render, verified_issue
 from scripts.network_forecast import digest
 
 STAGING = Path("data/cache/dashboard-releases")
-APP = ("destinations.js", "demand_map.js", "demand_map.css", "dashboard-notices.txt")
-LIBS = ("leaflet.js", "leaflet.css", "maplibre-gl.js", "maplibre-gl.css", "bridge.js")
 
 
 def assets():
@@ -61,8 +60,7 @@ def stage(root=STAGING):
     return release
 
 
-def inventory(site):
-    return {p.relative_to(site): digest(p) for p in site.rglob("*") if p.is_file()}
+
 
 
 if __name__ == "__main__":

@@ -28,3 +28,6 @@ mta-congestion.code-workspace
 /data/source/
 
 /data/prospective/
+
+# Dashboard publication is artifact-only.
+/dashboard/

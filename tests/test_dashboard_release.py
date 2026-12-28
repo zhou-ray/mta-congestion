@@ -30,24 +30,32 @@ class DashboardReleaseTests(unittest.TestCase):
         self.index = self.site/"index.html"
         self.index.write_text(json.dumps(names)+"const issue="+json.dumps(info)+";</script>")
 
-    def test_install_and_rollback(self):
-        release.install(self.site, self.dest)
-        first = self.index.read_bytes()
-        self.index.write_bytes(b"new"+first)
-        release.install(self.site, self.dest)
-        self.assertEqual((self.dest/"index.html").read_bytes(), b"new"+first)
-        self.index.write_bytes(first)
-        release.install(self.site, self.dest)
-        self.assertEqual(release.check(self.dest),release.check(self.site))
+    def test_release_assembly(self):
+        bundle = self.dest.with_suffix(".zip")
+        release.package(self.site, bundle)
+        checksum = sha256(bundle.read_bytes()).hexdigest()
+        release.assemble(bundle, self.dest, checksum)
+        self.assertEqual(release.check(self.dest/"dashboard"), release.check(self.site))
+        self.assertEqual((self.dest/"visualizations/forecast.html").read_bytes(),
+                         Path("visualizations/forecast.html").read_bytes())
+        with self.assertRaises(FileExistsError):
+            release.assemble(bundle, self.dest, checksum)
+
+    def test_wrong_bundle_rejected_before_extract(self):
+        bundle = self.dest.with_suffix(".zip")
+        bundle.write_bytes(b"corrupt")
+        with self.assertRaisesRegex(ValueError,"checksum"):
+            release.assemble(bundle, self.dest, "incorrect")
+        self.assertFalse(self.dest.exists())
 
     def test_private_file_rejected(self):
         (self.site/"forecast.npz").write_bytes(b"private")
         with self.assertRaisesRegex(ValueError,"Unexpected files"):
-            release.install(self.site,self.dest)
+            release.package(self.site,self.dest)
         self.assertFalse(self.dest.exists())
 
     def test_corruption_rejected(self):
         next(self.site.glob("*/*.json")).write_text("changed")
         with self.assertRaisesRegex(ValueError,"Invalid forecast day"):
-            release.install(self.site,self.dest)
+            release.package(self.site,self.dest)
         self.assertFalse(self.dest.exists())
