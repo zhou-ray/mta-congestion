@@ -38,6 +38,12 @@ function startForecast(){
     </div>`);
   el('map').insertAdjacentHTML('afterend','<div id="legend"></div>');
   el('search').insertAdjacentHTML('beforebegin','<div id="context" role="status"></div>');
+  el('search').after(el('pins'));
+  document.querySelector('header').insertAdjacentHTML('beforeend','<button id="findStation">Find a station</button>');
+  el('findStation').onclick=()=>{
+    el('search').focus({preventScroll:true});
+    el('search').scrollIntoView({block:'start'});
+  };
   const dates=Object.keys(issue.days), date=el('date'), hour=el('hour');
   const index=new Map(issue.stations.map((p,i)=>[p.id,i]));
   if(index.size!==points.length||points.some(p=>!index.has(p.id)))throw Error('Station IDs differ');
@@ -85,37 +91,50 @@ function startForecast(){
       `<strong>${number(expected)} expected entries</strong><br>${typical?pct(expected/typical-1)+' vs. typical · ':''}${visible.length} of ${list.length} complexes<br><small>Station entries do not measure train crowding.</small>`;
     if(failed)el('retry').onclick=loadDay;
   }
-  function compare(){
+  function compare(hourOnly=false){
     const panel=el('pins');
     if(!pins.size){panel.replaceChildren();return}
     const colors=['#00746e','#b54c14','#6442ac'];
+    const relative=layer==='change';
+    const metric=v=>relative?v?.change:v?.expected;
+    const format=v=>metric(v)==null?'Unavailable':relative?pct(v.change):number(v.expected);
+    const current=+hour.value;
+    const heading=(relative?'Change vs. typical':'Expected entries')+' · '+time(current)+' ET';
+    const counts=v=>v?(relative?format(v)+' · ':'')+number(v.expected)+' expected · '+number(v.typical)+' typical':'Unavailable';
+    const chart=panel.querySelector('.daily');
+    if(hourOnly && chart){
+      // Keep the plotted day and focused controls in place between hours.
+      panel.querySelector('h2').textContent=heading;
+      panel.querySelectorAll('[data-pin]').forEach(b=>{
+        b.querySelector('small').textContent=counts(values.get(b.dataset.pin));
+      });
+      chart.querySelector('rect').setAttribute('x',12*current);
+      chart.querySelectorAll('circle').forEach(dot=>dot.setAttribute('r',+dot.dataset.hour===current?4:1.6));
+      chart.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hour===current));
+      return;
+    }
     const series=[...pins].map((p,i)=>({
       p,color:colors[i],name:esc(pinName(p)).replaceAll('"','&quot;'),
       day:Array.from({length:24},(_,h)=>aggregate(p,id=>rows?.[24*index.get(id)+h]))
     }));
-    const relative=layer==='change';
-    const metric=v=>relative?v?.change:v?.expected;
-    const format=v=>metric(v)==null?'Unavailable':relative?pct(v.change):number(v.expected);
     const peak=Math.max(relative ? .01 : 1,...series.flatMap(s=>s.day.map(v=>Math.abs(metric(v)??0))));
     const scale=relative?'±'+(100*peak).toFixed(1)+'% · Dashed line = typical':'0 – '+number(peak)+' entries';
-    const current=+hour.value;
     const labels=series.map(({p,color,name,day})=>{
-      const v=day[current];
       return `<button class="station" data-pin="${p.id}" style="border-left:4px solid ${color}" aria-label="Unpin ${name}">${name} ×
-        <small>${relative && v?format(v)+' · ':''}${v?number(v.expected)+' expected · '+number(v.typical)+' typical':'Unavailable'}</small></button>`;
+        <small>${counts(day[current])}</small></button>`;
     });
     const x=h=>6+h*12, y=v=>relative?52-46*v/peak:98-92*v/peak;
     const curves=series.map(({day,color})=>{
       const samples=day.map(metric);
       const path=samples.map((v,h)=>v!=null?(samples[h-1]!=null?'L':'M')+x(h)+' '+y(v):'').join(' ');
       return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>`+
-        samples.map((v,h)=>v!=null?`<circle cx="${x(h)}" cy="${y(v)}" r="${h===current?4:1.6}" fill="${color}"/>`:'').join('');
+        samples.map((v,h)=>v!=null?`<circle data-hour="${h}" cx="${x(h)}" cy="${y(v)}" r="${h===current?4:1.6}" fill="${color}"/>`:'').join('');
     });
     const hours=Array.from({length:24},(_,h)=>{
       const hint=time(h)+' ET · '+series.map(s=>s.name+' '+format(s.day[h])).join(' · ');
       return `<button data-hour="${h}" title="${hint}" aria-label="${hint}" aria-pressed="${h===current}"></button>`;
     });
-    panel.innerHTML=`<h2>${relative?"Change vs. typical":"Expected entries"} · ${time(current)} ET</h2>${labels.join('')}`+
+    panel.innerHTML=`<h2>${heading}</h2>${labels.join('')}`+
       (rows?`<small>${scale} · Select an hour</small>
       <div class="daily"><svg viewBox="0 0 288 104" aria-hidden="true">
       <rect x="${12*current}" width="12" height="104" fill="#dce8ee"/>
@@ -153,7 +172,11 @@ function startForecast(){
     },750);
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  const stationPane=map.getPane('stations');
+  // Never tween projected positions when the map moves.
+  map.on('movestart',()=>stationPane.classList.remove('hour-step'));
   function draw(hourOnly=false){
+    stationPane.classList.toggle('hour-step',hourOnly);
     play.disabled=!rows;
     values.clear();
     if(rows)for(const p of items)values.set(p.id,volume(p,lookup));
@@ -180,7 +203,7 @@ function startForecast(){
       el('results').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
       document.querySelector('aside').scrollTop=scroll;
     }
-    compare();
+    compare(hourOnly);
     if(selected)detail(selected);
     map.invalidateSize();
   }

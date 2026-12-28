@@ -27,5 +27,30 @@ main{flex:1;min-height:0;height:auto}
 #play:disabled{opacity:.5}
 @media(max-width:760px){#forecastControls .row button{padding:9px 6px}#forecastControls .row{font-size:13px}#forecastControls select{padding-inline:1px;font-size:13px}#play{width:52px}}
 @media(prefers-reduced-motion:no-preference){
-  .leaflet-stations-pane path{transition:fill .32s ease,fill-opacity .32s ease}
+  .leaflet-stations-pane path{transition:fill .46s ease-in-out,fill-opacity .46s ease-in-out}
+  .leaflet-stations-pane.hour-step path{transition-property:fill,fill-opacity,d}
+  .daily rect{transition:x .46s ease-in-out}
+  .daily circle{transition:r .46s ease-in-out}
+}
+#findStation{display:none}
+#search{scroll-margin-top:10px;background:#f6f9fa;font-size:16px}
+#search:focus{background:white}
+:focus-visible{outline:3px solid #00756d;outline-offset:2px}
+#pins:not(:empty){border-bottom:1px solid #d9e1e5;margin-bottom:14px}
+#pins .station{padding:8px 10px;font-weight:bold}
+#pins small{font-weight:normal;font-variant-numeric:tabular-nums}
+#group,#wtc{flex:1;font-size:14px;font-weight:bold;white-space:nowrap}
+#notice:empty{display:none}
+#results .station{border:0;border-radius:0;border-top:1px solid #e2e9eb;padding:12px 4px;margin:0}
+#results .summary{display:block;margin-top:6px}
+@media(max-width:760px){
+  header{padding:0 12px}
+  header span{display:none}
+  #findStation{display:block;margin-left:auto;background:#204358;color:white;border-color:#527182;font-size:13px;padding:8px}
+  #forecastControls .row{width:100%;gap:4px}
+  #forecastControls .row button{min-width:32px;height:38px}
+  #forecastControls select{height:38px}
+  #date{flex:1;min-width:95px;max-width:200px}
+  #layers button{flex:1 0 auto}
+  #layers{width:100%}
 }
