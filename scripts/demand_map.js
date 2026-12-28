@@ -89,27 +89,33 @@ function startForecast(){
       p,color:colors[i],name:esc(pinName(p)).replaceAll('"','&quot;'),
       day:Array.from({length:24},(_,h)=>aggregate(p,id=>rows?.[24*index.get(id)+h]))
     }));
-    const peak=Math.max(1,...series.flatMap(s=>s.day.map(v=>v?.expected??0)));
+    const relative=layer==='change';
+    const metric=v=>relative?v?.change:v?.expected;
+    const format=v=>metric(v)==null?'Unavailable':relative?pct(v.change):number(v.expected);
+    const peak=Math.max(relative ? .01 : 1,...series.flatMap(s=>s.day.map(v=>Math.abs(metric(v)??0))));
+    const scale=relative?'±'+(100*peak).toFixed(1)+'% · Dashed line = typical':'0 – '+number(peak)+' entries';
     const current=+hour.value;
     const labels=series.map(({p,color,name,day})=>{
       const v=day[current];
       return `<button class="station" data-pin="${p.id}" style="border-left:4px solid ${color}" aria-label="Unpin ${name}">${name} ×
-        <small>${v?number(v.expected)+' expected · '+number(v.typical)+' typical':'Unavailable'}</small></button>`;
+        <small>${relative && v?format(v)+' · ':''}${v?number(v.expected)+' expected · '+number(v.typical)+' typical':'Unavailable'}</small></button>`;
     });
-    const x=h=>6+h*12, y=v=>98-92*v/peak;
+    const x=h=>6+h*12, y=v=>relative?52-46*v/peak:98-92*v/peak;
     const curves=series.map(({day,color})=>{
-      const path=day.map((v,h)=>v?(day[h-1]?'L':'M')+x(h)+' '+y(v.expected):'').join(' ');
+      const samples=day.map(metric);
+      const path=samples.map((v,h)=>v!=null?(samples[h-1]!=null?'L':'M')+x(h)+' '+y(v):'').join(' ');
       return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>`+
-        day.map((v,h)=>v?`<circle cx="${x(h)}" cy="${y(v.expected)}" r="${h===current?4:1.6}" fill="${color}"/>`:'').join('');
+        samples.map((v,h)=>v!=null?`<circle cx="${x(h)}" cy="${y(v)}" r="${h===current?4:1.6}" fill="${color}"/>`:'').join('');
     });
     const hours=Array.from({length:24},(_,h)=>{
-      const hint=time(h)+' ET · '+series.map(s=>s.name+' '+(s.day[h]?number(s.day[h].expected):'unavailable')).join(' · ');
+      const hint=time(h)+' ET · '+series.map(s=>s.name+' '+format(s.day[h])).join(' · ');
       return `<button data-hour="${h}" title="${hint}" aria-label="${hint}" aria-pressed="${h===current}"></button>`;
     });
-    panel.innerHTML=`<h2>Expected entries · ${time(current)} ET</h2>${labels.join('')}`+
-      (rows?`<small>0 – ${number(peak)} entries · Select an hour</small>
+    panel.innerHTML=`<h2>${relative?"Change vs. typical":"Expected entries"} · ${time(current)} ET</h2>${labels.join('')}`+
+      (rows?`<small>${scale} · Select an hour</small>
       <div class="daily"><svg viewBox="0 0 288 104" aria-hidden="true">
       <rect x="${12*current}" width="12" height="104" fill="#dce8ee"/>
+      ${relative?'<line x1="0" x2="288" y1="52" y2="52" stroke="#556774" stroke-dasharray="4 3"/>':''}
       ${curves.join('')}</svg>${hours.join('')}</div>
       <div class="ticks"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span></div>`:'');
   }
