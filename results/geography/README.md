@@ -6,7 +6,11 @@ Open data/cache/geo/transit_map.html after the local build. The preview uses loc
 
 The local map uses [NYC Parks Functional Parkland](https://data.cityofnewyork.us/d/xhvt-s4va) for orientation. These are simplified park boundaries, not a survey of vegetation or public access. The four subway boroughs include 1,199 rendered features in the pinned snapshot. Small sites under roughly 0.35 acres are omitted. Approximate area determines display priority only.
 
-The citywide view includes 70 large properties. Zoom 12 adds 166 mid-sized properties and replaces borough names with landmark labels. Zoom 14 adds another 963 smaller properties. Twenty-four selected park names appear progressively. All park layers are noninteractive and remain below subway markers. The renderer comparison below predates this layer.
+The citywide view includes 70 large properties. Zoom 12 adds 166 mid-sized properties and hides the borough names. Zoom 14 adds another 963 smaller properties. Park names are hidden at every zoom. All park layers are noninteractive and remain below subway markers. The renderer comparison below predates this layer.
+
+## Additional land and water features
+
+Both map modes use NYC planimetric [open spaces](https://data.cityofnewyork.us/d/b7j8-z8a7), [hydrography](https://data.cityofnewyork.us/d/pjs3-c3z5) and [airport pavement edges](https://data.cityofnewyork.us/d/vs44-rznx). Sage denotes cemeteries, pale green denotes recreation areas, and teal and sand indicate wetlands and beaches. Water includes reservoirs, ponds and streams. Airport backgrounds follow approximate NYC planning areas. The build checks coverage at Green-Wood, Woodlawn, the Central Park reservoir, JFK and LaGuardia. Vacant lots are excluded. Simplification and a roughly 375 square meter cutoff for open space and water keep the local map compact.
 
 ## Identity checks
 
@@ -40,7 +44,7 @@ The offline map uses [NYC Street Centerline](https://data.cityofnewyork.us/d/ink
 
 Run `python -m scripts.transit_geo --fetch` and rebuild the forecast to install the pinned Leaflet bridge. The default view stays local. **Online streets** requests the [OpenFreeMap](https://openfreemap.org/) Positron style, fonts and tiles for the visible area using MapLibre GL JS and WebGL 2. No account or key is needed. The provider can see the requested map area. Remote data and styling can change independently of the pinned offline snapshot.
 
-Compare the two views at the same zoom using **Offline streets**. Check street names near Bryant Park, park labels around Central Park, route filtering and station selection. Cancel during loading or disconnect to check local fallback. A failed request or a 15-second initial timeout restores local geography.
+Compare the two views at the same zoom using **Offline streets**. Check street names near Bryant Park, the reservoir in Central Park, route filtering and station selection. Cancel during loading or disconnect to check local fallback. A failed request or a 15-second initial timeout restores local geography.
 
 ### Surrounding land
 

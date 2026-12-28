@@ -17,6 +17,9 @@ SOURCES = {
     "s692-irgq.json": URL+"s692-irgq.json?%24limit=5000",
     "5f5g-n3cz.json": URL+"5f5g-n3cz.json?%24limit=5000",
     "39hk-dx4f.json": URL+"39hk-dx4f.json?%24limit=5000",
+    "openspace.json": "https://data.cityofnewyork.us/resource/b7j8-z8a7.geojson?$where=feature_co%20in%20(%272500%27,%272510%27)&$order=source_id&$limit=10000",
+    "water.json": "https://data.cityofnewyork.us/resource/pjs3-c3z5.geojson?$order=source_id&$limit=5000",
+    "airfields.json": "https://data.cityofnewyork.us/resource/vs44-rznx.geojson?$where=feat_code=%272230%27&$order=source_id&$limit=1000",
     "parks.json": "https://data.cityofnewyork.us/resource/xhvt-s4va.geojson?$limit=10000",
     "streets.json": (
         "https://data.cityofnewyork.us/resource/inkn-q76z.json?$select=the_geom,streetwidth"
@@ -159,6 +162,51 @@ def street_layer(records):
         yield dict(wide=wide, bounds=[[min(ys), min(xs)], [max(ys), max(xs)]], lines=lines)
 
 
+# NYC planimetric feature codes. Vacant land is not necessarily green space.
+LAND_TYPES = {"2500":"cemetery", "2510":"recreation", "2640":"wetland",
+              "2650":"beach", "2600":"water", "2610":"water", "2630":"water"}
+
+
+def landscape(read, city, areas):
+    from shapely import prepare, set_precision, union_all, get_parts, MultiLineString
+    from shapely.geometry import Point, shape
+
+    groups = {kind: [] for kind in dict.fromkeys(LAND_TYPES.values())}
+    prepare(city)
+    for file, field in [("openspace.json","feature_co"), ("water.json","feat_code")]:
+        for row in read(file)["features"]:
+            kind = LAND_TYPES.get(row["properties"][field])
+            if not kind:
+                continue
+            geom = shape(row["geometry"])
+            if not city.intersects(geom) or geom.area < 4e-8:
+                continue
+            groups[kind].append(geom if geom.is_valid else geom.buffer(0))
+    airports = [g for a,g in areas if a["ntaname"].endswith("Airport")]
+    groups["airport"] = airports
+    landmarks = {
+        "cemetery": {"Green-Wood": (-73.992,40.652), "Woodlawn": (-73.874,40.891)},
+        "water": {"Central Park Reservoir": (-73.960,40.785)},
+        "airport": {"JFK": (-73.78,40.64), "LaGuardia": (-73.87,40.774)},
+    }
+    output = []
+    for kind, parts in groups.items():
+        geom = union_all(parts).intersection(city)
+        simple = set_precision(geom.simplify(.00004), .00001)
+        polygons = [p for p in get_parts(simple) if p.geom_type=="Polygon"]
+        if not polygons:
+            raise ValueError(f"Missing landscape category {kind}")
+        layer = union_all(polygons)
+        for name, xy in landmarks.get(kind, {}).items():
+            if not layer.covers(Point(xy)):
+                raise ValueError(f"Missing {kind} coverage at {name}")
+        output.append(feature(layer,kind=kind))
+    pavement = [line for row in read("airfields.json")["features"]
+                for line in get_parts(shape(row["geometry"])) if city.intersects(line)]
+    output.append(feature(set_precision(MultiLineString(pavement).simplify(.00005),.00001),kind="pavement"))
+    return output
+
+
 def park_level(acres):
     return 10 if acres >= 40 else 12 if acres >= 5 else 14
 
@@ -185,12 +233,7 @@ def park_layer(records):
         if simple.is_empty or simple.geom_type not in ("Polygon","MultiPolygon"):
             continue
         shapes = list(simple.geoms) if simple.geom_type=="MultiPolygon" else [simple]
-        main = max(shapes,key=lambda part:part.area)
-        center = main.centroid
-        if not main.covers(center):
-            center = main.representative_point()
-        output.append(dict(level=level,name=props.get("propertyname",""),id=props["gispropnum"],
-                           center=[round(center.y,5),round(center.x,5)],
+        output.append(dict(level=level,id=props["gispropnum"],
                            rings=[mapping(part)["coordinates"] for part in shapes]))
     if not {"M010","B073","Q099","X092"} <= {p["id"] for p in output}:
         raise ValueError("Missing landmark parks")
@@ -270,7 +313,7 @@ def build():
         p["aliases"] = aliases(ref[p["id"]])
     parks = park_layer(read("parks.json")["features"])
     print("Park levels",Counter(p["level"] for p in parks))
-    return dict(land=land,surroundings=surrounding_land(areas, city),
+    return dict(land=land,landscape=landscape(read, city, areas),surroundings=surrounding_land(areas, city),
                 regionalRoads=list(regional_roads(city)),streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 
