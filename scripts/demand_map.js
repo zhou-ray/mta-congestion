@@ -25,26 +25,114 @@ function marker(value,layer) {
   return {color:spec.colors[bin],radius:layer==='change'?5:3+bin*2,opacity:.93};
 }
 
+function networkVolume(ids,lookup){
+  const supported=ids.filter(id=>lookup(id)!=null);
+  return supported.length?aggregate({ids:supported},lookup):null;
+}
+
+function calendarMonth(month,available){
+  const first=new Date(month+'-01T00:00Z');
+  const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  return Array.from({length:count},(_,i)=>{
+    const day=month+'-'+String(i+1).padStart(2,'0');
+    return {day,enabled:available.has(day),column:(first.getUTCDay()+i)%7+1};
+  });
+}
+
+function setupCalendar(date,dates,today,pause){
+  const available=new Set(dates);
+  const months=[...new Set(dates.map(d=>d.slice(0,7)))];
+  const dialog=el('calendar');
+  const label=d=>new Date(d+'T12:00Z').toLocaleDateString('en-US',
+    {timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'});
+  function pick(day){
+    date.value=day;
+    date.textContent=label(day);
+    date.setAttribute('aria-label','Forecast date, '+label(day));
+  }
+  function render(i){
+    const month=months[i];
+    el('month').textContent=new Date(month+'-01T12:00Z').toLocaleDateString('en-US',
+      {month:'long',year:'numeric',timeZone:'UTC'});
+    el('backMonth').disabled=i===0;
+    el('forwardMonth').disabled=i===months.length-1;
+    el('backMonth').onclick=()=>render(i-1);
+    el('forwardMonth').onclick=()=>render(i+1);
+    el('days').innerHTML=calendarMonth(month,available).map(({day,enabled,column})=>
+      `<button data-day="${day}" style="grid-column:${column}" aria-label="${label(day)}"
+        aria-pressed="${day===date.value}" ${enabled?'':'disabled'}>${Number(day.slice(-2))}</button>`).join('');
+  }
+  pick(dates.find(d=>d>=today)||dates[0]);
+  date.onclick=()=>{
+    pause();
+    render(months.indexOf(date.value.slice(0,7)));
+    dialog.showModal();
+    el('days').querySelector('[aria-pressed=true]').focus();
+  };
+  dialog.onclick=e=>{
+    if(e.target===dialog || e.target.id==='closeCalendar')dialog.close();
+    const day=e.target.dataset.day;
+    if(!available.has(day))return;
+    dialog.close();
+    pick(day);
+    date.dispatchEvent(new Event('change'));
+  };
+  dialog.onkeydown=e=>{
+    e.stopPropagation();
+    const jump={ArrowRight:1,ArrowLeft:-1,ArrowDown:7,ArrowUp:-7}[e.key];
+    if(!jump||!e.target.dataset.day)return;
+    e.preventDefault();
+    const target=new Date(e.target.dataset.day+'T12:00Z');
+    target.setUTCDate(target.getUTCDate()+jump);
+    const key=target.toISOString().slice(0,10);
+    if(!available.has(key))return;
+    render(months.indexOf(key.slice(0,7)));
+    el('days').querySelector('[data-day="'+key+'"]').focus();
+  };
+}
+
 function startForecast(){
   document.querySelector('main').insertAdjacentHTML('beforebegin',`
     <div id="forecastControls">
-      <div class="row"><select id="date" aria-label="Forecast date"></select>
+      <div class="row"><button id="date" aria-haspopup="dialog"></button>
+      <dialog id="calendar" aria-label="Forecast calendar">
+        <div class="row"><button id="backMonth" aria-label="Previous month">‹</button>
+        <b id="month" aria-live="polite"></b><button id="forwardMonth" aria-label="Next month">›</button></div>
+        <div class="week">${'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map(d=>'<small>'+d+'</small>').join('')}</div>
+        <div id="days"></div>
+        <div class="row"><small>Available dates in New York</small><button id="closeCalendar">Close</button></div>
+      </dialog>
       <button id="previous" aria-label="Previous hour">‹</button>
       <select id="hour" aria-label="New York hour"></select>
       <button id="next" aria-label="Next hour">›</button>
-      <button id="play" disabled>Play</button></div>
+      </div>
       <div id="layers"></div>
       <small id="source"></small>
     </div>`);
   el('map').insertAdjacentHTML('afterend','<div id="legend"></div>');
   el('search').insertAdjacentHTML('beforebegin','<div id="context" role="status"></div>');
-  el('search').after(el('pins'));
+  el('search').after(el('detail'),el('pins'));
+  el('map').parentElement.insertAdjacentHTML('beforeend',`
+    <div id="timeline">
+      <div class="row"><button id="play" disabled>Play</button>
+        <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <strong id="chartTitle"></strong><small id="chartKey"></small></div>
+      <div id="plot"></div>
+    </div>`);
+  const viewport=document.createElement('div');
+  viewport.id='viewport';
+  el('map').before(viewport);
+  viewport.append(el('map'),el('legend'));
+  const filters=document.createElement('details');
+  filters.innerHTML='<summary>Filter by service</summary>';
+  el('services').previousElementSibling.replaceWith(filters);
+  filters.append(el('services'),el('filter'));
   document.querySelector('header').insertAdjacentHTML('beforeend','<button id="findStation">Find a station</button>');
   el('findStation').onclick=()=>{
     el('search').focus({preventScroll:true});
     el('search').scrollIntoView({block:'start'});
   };
-  const dates=Object.keys(issue.days), date=el('date'), hour=el('hour');
+  const dates=Object.keys(issue.days).sort(), date=el('date'), hour=el('hour');
   const index=new Map(issue.stations.map((p,i)=>[p.id,i]));
   if(index.size!==points.length||points.some(p=>!index.has(p.id)))throw Error('Station IDs differ');
   const localDate=new Intl.DateTimeFormat('sv-SE',{timeZone:issue.timezone});
@@ -52,9 +140,7 @@ function startForecast(){
   const time=h=>(h%12||12)+(h<12?' AM':' PM');
   const number=x=>Math.round(x).toLocaleString('en-US');
   const pct=x=>x==null?'Unavailable':(x>0?'+':'')+(100*x).toFixed(1)+'%';
-  for(const d of dates)date.add(new Option(new Date(d+'T12:00Z').toLocaleDateString('en-US',
-    {timeZone:issue.timezone,weekday:'short',month:'short',day:'numeric',year:'numeric'}),d));
-  date.value=dates.find(d=>d>=today)||dates[0];
+  setupCalendar(date,dates,today,pause);
   for(let h=0;h<24;h++)hour.add(new Option(time(h),h));
   hour.value='8';
   let rows=null,request=0,layer='entries',failed=false;
@@ -83,71 +169,101 @@ function startForecast(){
       </div>`;
   }
   function context(list){
-    const visible=list.map(p=>values.get(p.id)).filter(Boolean);
-    const sum=k=>visible.reduce((a,v)=>a+v[k],0);
-    const typical=sum('typical'), expected=sum('expected');
+    const visible=list.filter(p=>values.get(p.id));
+    const {typical,expected}=networkVolume(list.map(p=>p.id),lookup)||{};
     el('context').innerHTML=failed?'Forecast unavailable. <button id="retry">Retry</button>':!rows?'Loading forecast…':
       !visible.length?(list.length?'No forecast for this local hour.':'No matching stations.'):
       `<strong>${number(expected)} expected entries</strong><br>${typical?pct(expected/typical-1)+' vs. typical · ':''}${visible.length} of ${list.length} complexes<br><small>Station entries do not measure train crowding.</small>`;
     if(failed)el('retry').onclick=loadDay;
   }
   function compare(hourOnly=false){
-    const panel=el('pins');
-    if(!pins.size){panel.replaceChildren();return}
+    const panel=el('pins'), plot=el('plot');
     const colors=['#00746e','#b54c14','#6442ac'];
-    const relative=layer==='change';
+    const relative=layer==='change', current=+hour.value;
     const metric=v=>relative?v?.change:v?.expected;
     const format=v=>metric(v)==null?'Unavailable':relative?pct(v.change):number(v.expected);
-    const current=+hour.value;
-    const heading=(relative?'Change vs. typical':'Expected entries')+' · '+time(current)+' ET';
     const counts=v=>v?(relative?format(v)+' · ':'')+number(v.expected)+' expected · '+number(v.typical)+' typical':'Unavailable';
-    const chart=panel.querySelector('.daily');
+    const chart=plot.querySelector('.daily');
+    if(pins.size)panel.dataset.hour=time(current);
     if(hourOnly && chart){
-      // Keep the plotted day and focused controls in place between hours.
-      panel.querySelector('h2').textContent=heading;
       panel.querySelectorAll('[data-pin]').forEach(b=>{
         b.querySelector('small').textContent=counts(values.get(b.dataset.pin));
       });
       chart.querySelector('rect').setAttribute('x',12*current);
-      chart.querySelectorAll('circle').forEach(dot=>dot.setAttribute('r',+dot.dataset.hour===current?4:1.6));
+      chart.querySelectorAll('circle').forEach(dot=>dot.setAttribute('stroke-width',+dot.dataset.hour===current?9:0));
       chart.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hour===current));
+      el('cursor').textContent=time(current);
+      el('cursor').style.left=(current+.5)/24*100+'%';
       return;
     }
-    const series=[...pins].map((p,i)=>({
-      p,color:colors[i],name:esc(pinName(p)).replaceAll('"','&quot;'),
-      day:Array.from({length:24},(_,h)=>aggregate(p,id=>rows?.[24*index.get(id)+h]))
+    const networkView=!pins.size&&!selected;
+    const active=pins.size?[...pins]:selected?[selected]:[{
+      name:matches.length===points.length?'Full network':'Matching stations',ids:matches.map(p=>p.id)
+    }];
+    const series=active.map((p,i)=>({
+      p,color:colors[i],name:esc(networkView?p.name:pinName(p)).replaceAll('"','&quot;'),
+      day:Array.from({length:24},(_,h)=>{
+        if(!rows)return null;
+        const atHour=id=>rows[24*index.get(id)+h];
+        return networkView?networkVolume(p.ids,atHour):volume(p,atHour);
+      })
     }));
-    const peak=Math.max(relative ? .01 : 1,...series.flatMap(s=>s.day.map(v=>Math.abs(metric(v)??0))));
-    const scale=relative?'±'+(100*peak).toFixed(1)+'% · Dashed line = typical':'0 – '+number(peak)+' entries';
-    const labels=series.map(({p,color,name,day})=>{
-      return `<button class="station" data-pin="${p.id}" style="border-left:4px solid ${color}" aria-label="Unpin ${name}">${name} ×
-        <small>${counts(day[current])}</small></button>`;
-    });
+    panel.innerHTML=pins.size?`<h2>Compare stations · ${pins.size} / 3</h2>`+series.map(({p,color,name,day})=>
+      `<button class="station" data-pin="${p.id}" style="border-left:4px solid ${color}" aria-label="Unpin ${name}">${name} ×
+        <small>${counts(day[current])}</small></button>`).join('')+
+      (pins.size<3?'<button id="addStation">+ Add a station</button>':''):'';
+    el('chartTitle').innerHTML=series.length>1?'Station comparison':series[0].name;
+    const single=series.length===1&&!relative;
+    const interval=single&&!active[0].ids;
+    el('chartKey').innerHTML=relative?'Change vs. typical · 0% = typical':
+      !single?'Expected entries':'<i></i> Forecast <i class="ref"></i> Typical'+
+      (interval?' <i class="band"></i> 90% interval':'');
+    const samples=series.flatMap(s=>s.day).filter(v=>metric(v)!=null);
+    if(!samples.length){
+      plot.textContent=failed?'Forecast unavailable':rows?'No supported hours':'Loading forecast…';
+      return;
+    }
+    const peak=Math.max(relative ? .01 : 1,...samples.map(v=>Math.max(Math.abs(metric(v)),single?v.typical:0,interval?v.hi:0)));
     const x=h=>6+h*12, y=v=>relative?52-46*v/peak:98-92*v/peak;
     const curves=series.map(({day,color})=>{
-      const samples=day.map(metric);
-      const path=samples.map((v,h)=>v!=null?(samples[h-1]!=null?'L':'M')+x(h)+' '+y(v):'').join(' ');
-      return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>`+
-        samples.map((v,h)=>v!=null?`<circle data-hour="${h}" cx="${x(h)}" cy="${y(v)}" r="${h===current?4:1.6}" fill="${color}"/>`:'').join('');
+      const path=get=>day.map((v,h)=>metric(v)!=null?
+        (metric(day[h-1])!=null?'L':'M')+x(h)+' '+y(get(v)):'').join(' ');
+      let under='';
+      if(interval){
+        // Each adjacent pair is independent so unavailable hours leave gaps.
+        day.forEach((v,h)=>{
+          const prev=day[h-1];
+          if(v&&prev)under+=`<polygon fill="#d4eee8" points="${x(h-1)},${y(prev.lo)} ${x(h)},${y(v.lo)} ${x(h)},${y(v.hi)} ${x(h-1)},${y(prev.hi)}"/>`;
+        });
+      }
+      if(single)under+=`<path d="${path(v=>v.typical)}" stroke="#6c808e" stroke-dasharray="5 4" stroke-width="1.6"/>`;
+      return under+`<path d="${path(metric)}" stroke="${color}" stroke-width="2.5"/>`+
+        day.map((v,h)=>metric(v)!=null?`<circle data-hour="${h}" cx="${x(h)}" cy="${y(metric(v))}" r=".01" stroke-width="${h===current?9:0}" stroke="${color}"/>`:'').join('');
     });
     const hours=Array.from({length:24},(_,h)=>{
       const hint=time(h)+' ET · '+series.map(s=>s.name+' '+format(s.day[h])).join(' · ');
       return `<button data-hour="${h}" title="${hint}" aria-label="${hint}" aria-pressed="${h===current}"></button>`;
     });
-    panel.innerHTML=`<h2>${heading}</h2>${labels.join('')}`+
-      (rows?`<small>${scale} · Select an hour</small>
-      <div class="daily"><svg viewBox="0 0 288 104" aria-hidden="true">
-      <rect x="${12*current}" width="12" height="104" fill="#dce8ee"/>
-      ${relative?'<line x1="0" x2="288" y1="52" y2="52" stroke="#556774" stroke-dasharray="4 3"/>':''}
+    plot.innerHTML=`<div class="axis"><span>${relative?pct(peak):number(peak)}</span><span>${relative?'0%':number(peak/2)}</span><span>${relative?pct(-peak):'0'}</span></div>
+      <div class="daily"><span id="cursor" style="left:${(current+.5)/24*100}%">${time(current)}</span>
+      <svg viewBox="0 0 288 104" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="${12*current}" width="12" height="104" fill="#e2edf1"/>
+      <line x1="0" x2="288" y1="52" y2="52" stroke="${relative?'#556774':'#dce6ea'}" stroke-dasharray="4 3"/>
       ${curves.join('')}</svg>${hours.join('')}</div>
-      <div class="ticks"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span></div>`:'');
+      <div class="ticks"><span>12 AM</span><span>4 AM</span><span>8 AM</span><span>Noon</span><span>4 PM</span><span>8 PM</span></div>`;
   }
   el('pins').addEventListener('click',e=>{
-    const h=e.target.dataset.hour;
-    if(h===undefined)return;
-    selectHour(h);
-    el('pins').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    if(e.target.id==='addStation'){el('search').focus();el('search').select();el('search').scrollIntoView({block:'nearest'})}
   });
+  el('plot').addEventListener('click',e=>{
+    if(e.target.dataset.hour!==undefined)selectHour(e.target.dataset.hour);
+  });
+  el('plot').onpointermove=e=>{
+    if(e.buttons!==1 || !e.target.closest('.daily'))return;
+    const box=e.target.closest('.daily').getBoundingClientRect();
+    const h=Math.max(0,Math.min(23,Math.floor(24*(e.clientX-box.left)/box.width)));
+    if(h!==+hour.value)selectHour(h);
+  };
   demand={compare,summary,card,context,individual:()=>layer==='width',symbol:p=>marker(values.get(p.id),layer)};
   const play=el('play');
   let timer=null;
@@ -161,16 +277,17 @@ function startForecast(){
     hour.value=h;
     draw(true);
   }
-  play.onclick=()=>{
-    if(timer!==null)return pause();
+  function startPlayback(){
     if(+hour.value===23)selectHour(0);
     play.textContent='Pause';
     timer=setInterval(()=>{
       hour.selectedIndex++;
       if(+hour.value===23)pause();
       draw(true);
-    },750);
-  };
+    },750/Number(el('speed').value));
+  }
+  play.onclick=()=>timer===null?startPlayback():pause();
+  el('speed').onchange=()=>{if(timer!==null){pause();startPlayback()}};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   const stationPane=map.getPane('stations');
   // Never tween projected positions when the map moves.
@@ -203,7 +320,7 @@ function startForecast(){
       el('results').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
       document.querySelector('aside').scrollTop=scroll;
     }
-    compare(hourOnly);
+    if(hourOnly)compare(true);
     if(selected)detail(selected);
     map.invalidateSize();
   }
@@ -245,5 +362,5 @@ function startForecast(){
   el('next').onclick=()=>selectHour(+hour.value+1);
   map.invalidateSize();refresh();loadDay();
 }
-if(typeof module!=='undefined')module.exports={volume,marker};
+if(typeof module!=='undefined')module.exports={volume,marker,calendarMonth,networkVolume};
 else startForecast();

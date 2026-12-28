@@ -13,15 +13,14 @@ main{flex:1;min-height:0;height:auto}
 #legend b{width:100%}#legend i{width:10px;height:10px;border-radius:50%;margin-right:4px}
 .forecast{border-top:1px solid #e0e6e9;padding:10px 0;line-height:1.75;font-size:14px}
 .forecast strong{font-size:30px;line-height:1.35}.forecast .row:first-of-type b,.summary{color:#006960;font-weight:bold}
-#detail{max-height:calc(100% - 110px);overflow:auto}
 @media(max-width:1000px){#forecastControls{gap:7px;padding:8px}#source{max-width:100%;margin:0}#layers button{padding:9px;font-size:13px}}
-@media(max-width:760px){body{display:block;height:auto}#forecastControls{justify-content:center}#forecastControls .row{flex-wrap:wrap;justify-content:center}#forecastControls select{font-size:14px}#legend{position:static;max-width:none;border-radius:0;justify-content:center}#legend b{width:auto}#detail{max-height:none}main{height:auto}#source{text-align:center}#map{height:42dvh}}
+@media(max-width:760px){body{display:block;height:auto}#forecastControls{justify-content:center}#forecastControls .row{flex-wrap:wrap;justify-content:center}#forecastControls select{font-size:14px}#legend{position:static;max-width:none;border-radius:0;justify-content:center}#legend b{width:auto}main{height:auto}#source{text-align:center}#map{height:42dvh}}
 #pins small{display:block;pointer-events:none}
-.daily{position:relative;display:grid;grid-template-columns:repeat(24,1fr);aspect-ratio:288/104;margin-top:6px;background:#f7f9fa}
+.daily{position:relative;display:grid;grid-template-columns:repeat(24,1fr);height:calc(100% - 20px);width:100%;border-block:1px solid #e6edf0;touch-action:pan-y}
 .daily svg{position:absolute;width:100%;pointer-events:none}
 .daily button{background:transparent;border:0;padding:0;min-width:0;border-radius:0;z-index:1}
 .daily button:hover,.daily button:focus-visible{background:#16618722}
-.ticks{display:grid;grid-template-columns:repeat(4,1fr);font-size:11px;color:#526877;margin:4px 0 18px}
+.ticks{display:grid;grid-template-columns:repeat(6,1fr);font-size:11px;color:#526877;margin:4px 0 0}
 
 #play{width:64px;padding:10px 0;background:#0b5860;color:white;border-color:transparent}
 #play:disabled{opacity:.5}
@@ -30,12 +29,13 @@ main{flex:1;min-height:0;height:auto}
   .leaflet-stations-pane path{transition:fill .46s ease-in-out,fill-opacity .46s ease-in-out}
   .leaflet-stations-pane.hour-step path{transition-property:fill,fill-opacity,d}
   .daily rect{transition:x .46s ease-in-out}
-  .daily circle{transition:r .46s ease-in-out}
+  .daily circle{transition:stroke-width .46s ease-in-out}
 }
 #findStation{display:none}
 #search{scroll-margin-top:10px;background:#f6f9fa;font-size:16px}
 #search:focus{background:white}
 :focus-visible{outline:3px solid #00756d;outline-offset:2px}
+#pins:not(:empty):before{content:attr(data-hour) " ET";float:right;font-size:12px;color:#506879}
 #pins:not(:empty){border-bottom:1px solid #d9e1e5;margin-bottom:14px}
 #pins .station{padding:8px 10px;font-weight:bold}
 #pins small{font-weight:normal;font-variant-numeric:tabular-nums}
@@ -53,4 +53,59 @@ main{flex:1;min-height:0;height:auto}
   #date{flex:1;min-width:95px;max-width:200px}
   #layers button{flex:1 0 auto}
   #layers{width:100%}
+}
+
+/* Forecast calendar */
+#date{display:flex;align-items:center;gap:8px;font-weight:normal;white-space:nowrap}
+#date:before{content:"";width:14px;height:13px;border:1.5px solid;border-top-width:4px;border-radius:3px}
+#calendar{width:min(338px,95vw);border:1px solid #d9e1e5;color:#142c3e;border-radius:14px;padding:14px;box-shadow:0 10px 40px #10263a30}
+#calendar::backdrop{background:#10263a35}
+#calendar button{padding:7px;min-height:38px}
+#calendar .row button{min-width:38px}
+#days,.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:10px 0;gap:2px}
+#days button{border:0}
+#calendar button:disabled{color:#a3acb2;background:white;cursor:default}
+#days [aria-pressed=true]{background:#0b5860;color:white}
+#days button:focus-visible{outline-offset:0}
+
+/* Keep the original sidebar and map palette. */
+#detail{position:static;max-height:none;width:100%;padding:14px 0 0;box-shadow:none}
+#detail h1{font-size:21px}
+#detail:not(:empty):before{display:block;content:"Station details";text-transform:uppercase;letter-spacing:1px;font-size:12px;font-weight:bold;color:#506879;margin-bottom:8px}
+aside:has(#detail:not(:empty)) #context:not(:has(#retry)){display:none}
+aside>details{margin:16px 0}
+aside>details summary{cursor:pointer;font-weight:bold;color:#506879;font-size:14px}
+#addStation{width:100%;border-style:dashed;margin-bottom:12px}
+section{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);min-height:0;background:white}
+#map{min-height:0}
+#viewport{position:relative;min-height:0;min-width:0}
+#timeline{border-top:1px solid #dae4e6;padding:12px 20px 10px;min-width:0}
+#timeline .row{justify-content:start;gap:8px}
+#chartTitle{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#chartKey{display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap;font-size:12px}
+#chartKey i{width:16px;border-top:3px solid #00746e}
+#chartKey .ref{border-top:2px dashed #6c808e}
+#chartKey .band{height:10px;background:#d4eee8;border:0}
+#plot{position:relative;padding:22px 6px 0 58px;height:clamp(124px,20vh,205px);font-size:12px;color:#526877}
+.axis{position:absolute;left:0;top:22px;bottom:20px;width:52px;text-align:right;display:flex;flex-direction:column;justify-content:space-between}
+.daily svg{height:100%;fill:none}
+.daily circle,.daily path,.daily line{vector-effect:non-scaling-stroke}
+.daily button{cursor:crosshair}
+#cursor{position:absolute;top:-19px;transform:translateX(-50%);white-space:nowrap;background:#153747;color:white;padding:2px 5px;border-radius:4px;font-size:11px}
+@media(prefers-reduced-motion:no-preference){#cursor{transition:left .46s ease-in-out}}
+@media(max-width:1080px){
+  #timeline .row{flex-wrap:wrap}
+  #chartTitle{max-width:calc(100% - 155px)}
+  #chartKey{width:100%;margin:0}
+}
+@media(max-width:760px){
+  section{display:block}
+  #timeline{padding:10px 12px;border-bottom:1px solid #d9e1e5}
+  #plot{height:144px;padding-right:12px;padding-left:48px}
+  .axis{width:45px;font-size:11px}
+  .ticks{font-size:10px}
+  #forecastControls .row #date{justify-content:center;padding-inline:3px}
+  #timeline #play{width:60px}
+  #calendar .row{justify-content:space-between}
+  #search{scroll-margin-top:4px}
 }

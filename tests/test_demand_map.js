@@ -17,3 +17,13 @@ assert.equal(volume({id:'610'},()=>[0,0,0,3,20,0]).change,null);
 assert.notEqual(marker({expected:0},'entries').color,marker(null,'entries').color);
 assert.notEqual(marker({change:-.2},'change').color,marker({change:.2},'change').color);
 assert.equal(marker(penn,'width').color,marker(null,'width').color);
+
+const {calendarMonth,networkVolume}=require('../scripts/demand_map.js');
+const feb=calendarMonth('2028-02',new Set(['2028-02-01','2028-02-29']));
+assert.equal(feb.length,29);
+assert.equal(feb[0].column,3);
+assert.equal(feb[1].enabled,false);
+assert.equal(feb[28].enabled,true);
+assert.equal(calendarMonth('2027-02',new Set()).length,28);
+assert.equal(networkVolume(['610','absent'],lookup).expected,8598);
+assert.equal(networkVolume(['absent'],lookup),null);

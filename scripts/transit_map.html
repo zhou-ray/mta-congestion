@@ -265,6 +265,7 @@ function deselect(){
  markers.get(selected.id).closeTooltip();
  selected=null;
  el('detail').replaceChildren();
+ demand?.compare();
  style();
 }
 map.on('click',deselect);
@@ -274,6 +275,7 @@ document.addEventListener('keydown',e=>{
 function choose(p){
  if(selected===p)return deselect();
  selected=p;detail(p);style();
+ if(demand){demand.compare();document.querySelector('aside').scrollTop=0}
  map.setView(p.ll,p.ids?15:14,{animate:false});
  if(innerWidth<=760)document.querySelector(demand?'#forecastControls':'section').scrollIntoView();
 }
@@ -338,7 +340,7 @@ function refresh(fit=true,keep=false){
  el('filter').textContent=service?(shuttle[service]?shuttle[service]+' shuttle':service+' train')+' · Daytime stops':'Daytime routes · Select a bullet to isolate a service.';
  for(const b of el('services').children)b.classList.toggle('active',b.dataset.service===service);
  style();
- if(demand)demand.context(matches);
+ if(demand){demand.context(matches);demand.compare()}
  if(fit&&matches.length)map.fitBounds(matches.map(p=>p.ll),fitOptions)
 }
 el('detail').onclick=el('results').onclick=e=>{
