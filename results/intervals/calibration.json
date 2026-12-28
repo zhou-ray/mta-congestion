@@ -1,0 +1,238 @@
+{
+  "pooled": 104.55291748046875,
+  "rows": 3713222,
+  "cells": [
+    {
+      "lower": 0,
+      "day": "weekday",
+      "rows": 160971,
+      "source": "cell",
+      "radius": 7.971549987792969
+    },
+    {
+      "lower": 0,
+      "day": "weekend",
+      "rows": 62678,
+      "source": "cell",
+      "radius": 7.457160949707031
+    },
+    {
+      "lower": 0,
+      "day": "holiday",
+      "rows": 26416,
+      "source": "cell",
+      "radius": 21.0
+    },
+    {
+      "lower": 10,
+      "day": "weekday",
+      "rows": 269107,
+      "source": "cell",
+      "radius": 10.355968475341797
+    },
+    {
+      "lower": 10,
+      "day": "weekend",
+      "rows": 125665,
+      "source": "cell",
+      "radius": 11.37466049194336
+    },
+    {
+      "lower": 10,
+      "day": "holiday",
+      "rows": 12473,
+      "source": "cell",
+      "radius": 20.8763370513916
+    },
+    {
+      "lower": 25,
+      "day": "weekday",
+      "rows": 228180,
+      "source": "cell",
+      "radius": 16.32782745361328
+    },
+    {
+      "lower": 25,
+      "day": "weekend",
+      "rows": 131533,
+      "source": "cell",
+      "radius": 20.36998748779297
+    },
+    {
+      "lower": 25,
+      "day": "holiday",
+      "rows": 13901,
+      "source": "cell",
+      "radius": 25.996543884277344
+    },
+    {
+      "lower": 50,
+      "day": "weekday",
+      "rows": 290986,
+      "source": "cell",
+      "radius": 25.09593963623047
+    },
+    {
+      "lower": 50,
+      "day": "weekend",
+      "rows": 178802,
+      "source": "cell",
+      "radius": 34.984039306640625
+    },
+    {
+      "lower": 50,
+      "day": "holiday",
+      "rows": 25661,
+      "source": "cell",
+      "radius": 44.72801971435547
+    },
+    {
+      "lower": 100,
+      "day": "weekday",
+      "rows": 413323,
+      "source": "cell",
+      "radius": 41.50971984863281
+    },
+    {
+      "lower": 100,
+      "day": "weekend",
+      "rows": 193801,
+      "source": "cell",
+      "radius": 63.636627197265625
+    },
+    {
+      "lower": 100,
+      "day": "holiday",
+      "rows": 33804,
+      "source": "cell",
+      "radius": 74.22364044189453
+    },
+    {
+      "lower": 200,
+      "day": "weekday",
+      "rows": 462758,
+      "source": "cell",
+      "radius": 75.91189575195312
+    },
+    {
+      "lower": 200,
+      "day": "weekend",
+      "rows": 159097,
+      "source": "cell",
+      "radius": 120.2879638671875
+    },
+    {
+      "lower": 200,
+      "day": "holiday",
+      "rows": 28501,
+      "source": "cell",
+      "radius": 140.52993774414062
+    },
+    {
+      "lower": 400,
+      "day": "weekday",
+      "rows": 358502,
+      "source": "cell",
+      "radius": 132.97998046875
+    },
+    {
+      "lower": 400,
+      "day": "weekend",
+      "rows": 108228,
+      "source": "cell",
+      "radius": 222.82647705078125
+    },
+    {
+      "lower": 400,
+      "day": "holiday",
+      "rows": 17897,
+      "source": "cell",
+      "radius": 256.62030029296875
+    },
+    {
+      "lower": 800,
+      "day": "weekday",
+      "rows": 200763,
+      "source": "cell",
+      "radius": 241.195068359375
+    },
+    {
+      "lower": 800,
+      "day": "weekend",
+      "rows": 44731,
+      "source": "cell",
+      "radius": 419.30914306640625
+    },
+    {
+      "lower": 800,
+      "day": "holiday",
+      "rows": 7898,
+      "source": "cell",
+      "radius": 475.44140625
+    },
+    {
+      "lower": 1600,
+      "day": "weekday",
+      "rows": 90679,
+      "source": "cell",
+      "radius": 425.94384765625
+    },
+    {
+      "lower": 1600,
+      "day": "weekend",
+      "rows": 20522,
+      "source": "cell",
+      "radius": 709.7025146484375
+    },
+    {
+      "lower": 1600,
+      "day": "holiday",
+      "rows": 3167,
+      "source": "cell",
+      "radius": 791.902587890625
+    },
+    {
+      "lower": 3200,
+      "day": "weekday",
+      "rows": 26121,
+      "source": "cell",
+      "radius": 663.55712890625
+    },
+    {
+      "lower": 3200,
+      "day": "weekend",
+      "rows": 5506,
+      "source": "cell",
+      "radius": 895.255859375
+    },
+    {
+      "lower": 3200,
+      "day": "holiday",
+      "rows": 984,
+      "source": "band",
+      "radius": 741.26171875
+    },
+    {
+      "lower": 6400,
+      "day": "weekday",
+      "rows": 9566,
+      "source": "cell",
+      "radius": 1297.56640625
+    },
+    {
+      "lower": 6400,
+      "day": "weekend",
+      "rows": 731,
+      "source": "band",
+      "radius": 1348.306640625
+    },
+    {
+      "lower": 6400,
+      "day": "holiday",
+      "rows": 270,
+      "source": "band",
+      "radius": 1348.306640625
+    }
+  ],
+  "model_sha256": "9cba115c4c947f29abff92043d0a9b1896a6a60656bc5225ff7616ff451c10e8"
+}
