@@ -190,6 +190,7 @@ function pinButton(p){
  return '<button data-pin="'+p.id+'" '+(!pinned&&pins.size>=3?'disabled':'')+'>'+(pinned?'Unpin':'Pin')+'</button>';
 }
 function drawPins(){
+ if(demand)return demand.compare();
  el('pins').innerHTML=pins.size?'<h2>Comparison pins · '+pins.size+' / 3</h2>'+[...pins].map(p=>'<button class="station" data-pin="'+p.id+'">'+esc(pinName(p))+' ×</button>').join(''):'';
 }
 document.addEventListener('click',e=>{
@@ -198,6 +199,7 @@ document.addEventListener('click',e=>{
  const item=items.find(p=>p.id===id);
  if(pins.has(item))pins.delete(item);else if(pins.size<3)pins.add(item);
  drawPins();if(selected)detail(selected);
+ if(demand && pins.has(item))el('pins').scrollIntoView({block:'nearest'});
 });
 const markers=new Map();
 function lines(routes=[]){

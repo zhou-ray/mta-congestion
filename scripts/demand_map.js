@@ -81,7 +81,46 @@ function startForecast(){
       `<strong>${number(expected)} expected entries</strong><br>${typical?pct(expected/typical-1)+' vs. typical · ':''}${visible.length} of ${list.length} complexes<br><small>Station entries do not measure train crowding.</small>`;
     if(failed)el('retry').onclick=loadDay;
   }
-  demand={summary,card,context,individual:()=>layer==='width',symbol:p=>marker(values.get(p.id),layer)};
+  function compare(){
+    const panel=el('pins');
+    if(!pins.size){panel.replaceChildren();return}
+    const colors=['#00746e','#b54c14','#6442ac'];
+    const series=[...pins].map((p,i)=>({
+      p,color:colors[i],name:esc(pinName(p)).replaceAll('"','&quot;'),
+      day:Array.from({length:24},(_,h)=>aggregate(p,id=>rows?.[24*index.get(id)+h]))
+    }));
+    const peak=Math.max(1,...series.flatMap(s=>s.day.map(v=>v?.expected??0)));
+    const current=+hour.value;
+    const labels=series.map(({p,color,name,day})=>{
+      const v=day[current];
+      return `<button class="station" data-pin="${p.id}" style="border-left:4px solid ${color}" aria-label="Unpin ${name}">${name} ×
+        <small>${v?number(v.expected)+' expected · '+number(v.typical)+' typical':'Unavailable'}</small></button>`;
+    });
+    const x=h=>6+h*12, y=v=>98-92*v/peak;
+    const curves=series.map(({day,color})=>{
+      const path=day.map((v,h)=>v?(day[h-1]?'L':'M')+x(h)+' '+y(v.expected):'').join(' ');
+      return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>`+
+        day.map((v,h)=>v?`<circle cx="${x(h)}" cy="${y(v.expected)}" r="${h===current?4:1.6}" fill="${color}"/>`:'').join('');
+    });
+    const hours=Array.from({length:24},(_,h)=>{
+      const hint=time(h)+' ET · '+series.map(s=>s.name+' '+(s.day[h]?number(s.day[h].expected):'unavailable')).join(' · ');
+      return `<button data-hour="${h}" title="${hint}" aria-label="${hint}" aria-pressed="${h===current}"></button>`;
+    });
+    panel.innerHTML=`<h2>Expected entries · ${time(current)} ET</h2>${labels.join('')}`+
+      (rows?`<small>0 – ${number(peak)} entries · Select an hour</small>
+      <div class="daily"><svg viewBox="0 0 288 104" aria-hidden="true">
+      <rect x="${12*current}" width="12" height="104" fill="#dce8ee"/>
+      ${curves.join('')}</svg>${hours.join('')}</div>
+      <div class="ticks"><span>12 AM</span><span>6 AM</span><span>Noon</span><span>6 PM</span></div>`:'');
+  }
+  el('pins').addEventListener('click',e=>{
+    const h=e.target.dataset.hour;
+    if(h===undefined)return;
+    hour.value=h;
+    draw();
+    el('pins').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  });
+  demand={compare,summary,card,context,individual:()=>layer==='width',symbol:p=>marker(values.get(p.id),layer)};
   function draw(){
     values.clear();
     if(rows)for(const p of items)values.set(p.id,volume(p,lookup));
@@ -96,6 +135,7 @@ function startForecast(){
     const scroll=document.querySelector('aside').scrollTop;
     const open=[...el('results').querySelectorAll('details')].map(d=>d.open);
     refresh(false,true);
+    compare();
     el('results').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
     document.querySelector('aside').scrollTop=scroll;
     if(selected)detail(selected);
