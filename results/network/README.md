@@ -49,3 +49,16 @@ Single local run with an unchanged warm feed. Wall times exclude Python startup.
 | Node JSON parsing across all daily files | 62 ms |
 
 The Node check reads actual files and verifies SHA-256, grid dimensions, bounds and support. Parse time excludes disk, network, validation and rendering. Only JSON is needed for the dashboard. Set an archive retention policy before enabling frequent unattended runs.
+
+## Sprint 15B.1 · Private map
+
+Build the [geographic assets](../geography/README.md) and the volume issue first. From the repository root run
+
+    python -m scripts.build_demand_map
+    python -m unittest discover -s tests
+
+Open data/cache/geo/forecast.html in Chrome. The geographic preview remains available at transit_map.html. Rebuild after a new issue. This preview is local and uses trusted generated JavaScript wrappers for daily JSON to support direct file opening. The builder verifies the issue against latest.json, station order and archive. The browser checks the payload hash before using each day and retains up to three days in memory. Do not load untrusted scripts. A hosted dashboard should fetch the original JSON over HTTPS.
+
+Switch dates and New York hours directly. Expected entries use stepped size and color. Relative demand uses the signed percentage against the rolling reference. Uncertainty uses the width of the 90% range in entries. Scales stay fixed over time. Unsupported cells appear gray and are excluded from both sides of the comparison. The sidebar summarizes matching complexes, including all services at those complexes even when a specific route is selected. Subway demand measures station entries, not train occupancy.
+
+Penn and WTC sum the two members' expected and typical entries before display rounding. No group forecast appears if a member is missing. The uncertainty layer always maps individual complexes. Station selection and comparison pins persist across date, hour and layer changes. Synchronized charts and playback are deferred.

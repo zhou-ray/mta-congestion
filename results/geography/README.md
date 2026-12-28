@@ -10,7 +10,7 @@ Each MTA complex ID remains an independent forecast. Two curated destination vie
 
 A destination replaces both member markers below zoom 14 when both members match and no route filter is active. Expand the result or zoom in to inspect individual stations. Up to three comparison pins are retained within the map session. Rector Street, Wall Street and 86th Street remain separate results. No grouping is inferred from names or proximity.
 
-Search uses MTA constituent names and landmark aliases. Port Authority and Times Square lead to complex 611. MSG finds Penn Station. Destination totals for the upcoming forecast layer require both member observations, sum expected and typical entries separately and recompute percentage change. No aggregate prediction interval is supplied. Use the original station grid for network totals regardless of pin selection.
+Search uses MTA constituent names and landmark aliases. Port Authority and Times Square lead to complex 611. MSG finds Penn Station. Destination totals for the [private forecast layer](../network/README.md#sprint-15b1--private-map) require both member observations, sum expected and typical entries separately and recompute percentage change. No aggregate prediction interval is supplied. Use the original station grid for network totals regardless of pin selection.
 
 ## Renderer decision
 

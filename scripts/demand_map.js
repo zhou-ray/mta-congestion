@@ -1,0 +1,142 @@
+// Fixed scales preserve visual comparisons across forecast dates and filters.
+const layers = {
+  entries: {title:'Expected entries', colors:['#91cfc8','#3ead9f','#087e78','#00525b','#083645'],
+    breaks:[100,500,1500,4000],labels:['<100','100+','500+','1.5k+','4k+']},
+  change: {title:'vs. typical', colors:['#255896','#73a8d1','#c4c9cd','#eea652','#b3381c'],
+    breaks:[-.25,-.05,.05,.25],labels:['<−25%','−25 to −5%','±5%','+5 to +25%','≥+25%']},
+  width: {title:'Uncertainty', colors:['#cbbfe8','#a28bd1','#7e5db7','#593991','#371761'],
+    breaks:[50,150,400,1000],labels:['<50','50+','150+','400+','1k+']}
+};
+
+const aggregate = typeof module==="undefined"?destinationDemand:require("./destinations.js").destinationDemand;
+
+function volume(item,lookup) {
+  const base=aggregate(item,lookup);
+  if(!base)return null;
+  if(item.ids)return base;
+  const [, ,lo,hi,n,age]=lookup(item.id);
+  return {...base,lo,hi,n,age,width:hi-lo};
+}
+
+function marker(value,layer) {
+  const metric=layer==='entries'?value?.expected:value?.[layer];
+  if(metric==null)return {color:'#566471',radius:3,opacity:.38};
+  const spec=layers[layer], bin=spec.breaks.filter(b=>metric>=b).length;
+  return {color:spec.colors[bin],radius:layer==='change'?5:3+bin*2,opacity:.93};
+}
+
+function startForecast(){
+  document.querySelector('main').insertAdjacentHTML('beforebegin',`
+    <div id="forecastControls">
+      <div class="row"><select id="date" aria-label="Forecast date"></select>
+      <button id="previous" aria-label="Previous hour">‹</button>
+      <select id="hour" aria-label="New York hour"></select>
+      <button id="next" aria-label="Next hour">›</button></div>
+      <div id="layers"></div>
+      <small id="source"></small>
+    </div>`);
+  el('map').insertAdjacentHTML('afterend','<div id="legend"></div>');
+  el('search').insertAdjacentHTML('beforebegin','<div id="context" role="status"></div>');
+  const dates=Object.keys(issue.days), date=el('date'), hour=el('hour');
+  const index=new Map(issue.stations.map((p,i)=>[p.id,i]));
+  if(index.size!==points.length||points.some(p=>!index.has(p.id)))throw Error('Station IDs differ');
+  const localDate=new Intl.DateTimeFormat('sv-SE',{timeZone:issue.timezone});
+  const today=localDate.format(new Date());
+  const time=h=>(h%12||12)+(h<12?' AM':' PM');
+  const number=x=>Math.round(x).toLocaleString('en-US');
+  const pct=x=>x==null?'Unavailable':(x>0?'+':'')+(100*x).toFixed(1)+'%';
+  for(const d of dates)date.add(new Option(new Date(d+'T12:00Z').toLocaleDateString('en-US',
+    {timeZone:issue.timezone,weekday:'short',month:'short',day:'numeric',year:'numeric'}),d));
+  date.value=dates.find(d=>d>=today)||dates[0];
+  for(let h=0;h<24;h++)hour.add(new Option(time(h),h));
+  hour.value='8';
+  let rows=null,request=0,layer='entries',failed=false;
+  const cache=new Map();
+  const lookup=id=>rows?.[24*index.get(id)+Number(hour.value)];
+  const values=new Map();
+  function summary(p){
+    const v=values.get(p.id);
+    if(!rows)return '';
+    if(!v)return '<small>Unavailable</small>';
+    const text=layer==='width'?(v.width==null?'See individual ranges':number(v.width)+' entries wide'):
+      layer==='change'?pct(v.change)+' vs. typical':number(v.expected)+' expected entries';
+    return '<small class="summary">'+text+'</small>';
+  }
+  function card(p){
+    const v=values.get(p.id);
+    if(!v)return '<p>'+(failed?'Forecast failed to load.':!rows?'Loading…':'No supported forecast for this hour.')+'</p>';
+    return `<div class="forecast"><small>Expected entries · ${time(+hour.value)} ET</small>
+      <div class="row"><strong>${number(v.expected)}</strong><b>${pct(v.change)} vs. typical</b></div>
+      <div class="row">Typical for this hour <b>${number(v.typical)}</b></div>
+      ${p.ids?'<small>Both complexes combined. Ranges apply individually.</small>':
+      '<div class="row">90% prediction interval <b>'+number(v.lo)+'–'+number(v.hi)+'</b></div><small>'+v.n+' matching hours in the last 52 available weeks</small>'}
+      </div>`;
+  }
+  function context(list){
+    const visible=list.map(p=>values.get(p.id)).filter(Boolean);
+    const sum=k=>visible.reduce((a,v)=>a+v[k],0);
+    const typical=sum('typical'), expected=sum('expected');
+    el('context').innerHTML=failed?'Forecast unavailable. <button id="retry">Retry</button>':!rows?'Loading forecast…':
+      !visible.length?(list.length?'No forecast for this local hour.':'No matching stations.'):
+      `<strong>${number(expected)} expected entries</strong><br>${typical?pct(expected/typical-1)+' vs. typical · ':''}${visible.length} of ${list.length} complexes<br><small>Station entries do not measure train crowding.</small>`;
+    if(failed)el('retry').onclick=loadDay;
+  }
+  demand={summary,card,context,individual:()=>layer==='width',symbol:p=>marker(values.get(p.id),layer)};
+  function draw(){
+    values.clear();
+    if(rows)for(const p of items)values.set(p.id,volume(p,lookup));
+    const spec=layers[layer];
+    for(const b of el('layers').children)b.setAttribute('aria-pressed',b.dataset.layer===layer);
+    el('legend').innerHTML='<b>'+({entries:'Entries',width:'90% range width',change:'Change from typical'})[layer]+'</b> '+
+      spec.labels.map((l,i)=>'<span><i style="background:'+spec.colors[i]+'"></i>'+l+'</span>').join('')+
+      '<span><i style="background:#566471;opacity:.38"></i>N/A</span>';
+    const replay=date.value<today?'Historical replay · ':'';
+    el('source').textContent=replay+'New York time · Issued '+issue.issued.slice(0,10)+' · Data through '+issue.cutoff;
+    el('previous').disabled=+hour.value===0;el('next').disabled=+hour.value===23;
+    const scroll=document.querySelector('aside').scrollTop;
+    const open=[...el('results').querySelectorAll('details')].map(d=>d.open);
+    refresh(false,true);
+    el('results').querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+    document.querySelector('aside').scrollTop=scroll;
+    if(selected)detail(selected);
+    map.invalidateSize();
+  }
+  async function loadDay(){
+    const token=++request, day=date.value;
+    document.title='Loading forecast';
+    failed=false;rows=cache.get(day);draw();
+    if(rows){document.title='NYC Subway Demand · Forecast ready';return;}
+    const script=document.createElement('script');
+    try{
+      await new Promise((resolve,reject)=>{
+        script.onload=resolve;script.onerror=reject;
+        script.src=issue.folder+'/'+day+'.js';document.head.append(script);
+      });
+      const raw=script.payload;
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+      const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+      if(hash!==issue.days[day].sha256)throw Error('Day checksum mismatch');
+      const data=JSON.parse(raw);
+      if(data.length!==index.size*24)throw Error('Unexpected grid length');
+      if(token!==request)return;
+      cache.set(day,data);
+      if(cache.size>3)cache.delete(cache.keys().next().value);
+      rows=data;
+    }catch(error){
+      if(token!==request)return;
+      failed=true;console.error(error);
+    }finally{script.remove()}
+    draw();
+    document.title=failed?'Forecast unavailable':'NYC Subway Demand · Forecast ready';
+  }
+  for(const [key,spec] of Object.entries(layers)){
+    const btn=document.createElement('button');btn.textContent=spec.title;btn.dataset.layer=key;
+    btn.onclick=()=>{layer=key;draw()};el('layers').append(btn);
+  }
+  hour.onchange=draw;date.onchange=loadDay;
+  el('previous').onclick=()=>{hour.selectedIndex--;draw()};
+  el('next').onclick=()=>{hour.selectedIndex++;draw()};
+  map.invalidateSize();refresh();loadDay();
+}
+if(typeof module!=='undefined')module.exports={volume,marker};
+else startForecast();

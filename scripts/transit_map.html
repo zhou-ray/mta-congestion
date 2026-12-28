@@ -34,7 +34,8 @@ const bullet=(r,tag='b')=>{let [bg,fg]=network.palette[r],name=shuttle[r]?shuttl
 return '<'+tag+' class="bullet'+(shuttle[r]?' shuttle':'')+'" data-service="'+r+'" aria-label="'+name+'" title="'+name+'" style="background:#'+bg+';color:#'+fg+'">'+(shuttle[r]?'S<sub>'+suffix[r]+'</sub>':r)+'</'+tag+'>'};
 const badges=p=>'<div class="badges">'+p.routes.map(r=>bullet(r)).join('')+'</div>';
 const locationText=p=>[p.avenue||p.area,p.line?p.line+" line":"",p.borough].filter(Boolean).join(' · ');
-const label=p=>'<b>'+esc(p.name)+'</b><br><small>'+esc(locationText(p))+'</small>'+badges(p);
+let demand=null;
+const label=p=>'<b>'+esc(p.name)+'</b><br><small>'+esc(locationText(p))+'</small>'+badges(p)+(demand?demand.summary(p):'');
 let selected=null,service='',matches=[];
 const points=network.points.map(f=>({...f.properties,ll:f.geometry.coordinates.slice().reverse()})).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})||a.id.localeCompare(b.id));
 const byId=new Map(points.map(p=>[p.id,p]));
@@ -74,13 +75,18 @@ for(const [name,lat,lon] of [['BRONX',40.86,-73.825],['QUEENS',40.725,-73.80],['
 }
 function focusLines(){lines(service?[service]:selected?.routes||[])}
 function style(){
- const visible=map.getZoom()<14&&!service?rollup(matches,hubs):matches;
+ const visible=map.getZoom()<14&&!service&&!demand?.individual()?rollup(matches,hubs):matches;
  const set=new Set(visible), big=map.getZoom()>12;
  for(const p of items){
  const on=selected===p||selected?.members?.includes(p)||p.members?.includes(selected),m=markers.get(p.id);
  if(!set.has(p)){m.remove();continue}
  if(!map.hasLayer(m))m.addTo(map);
- m.setStyle({fillColor:on?'#ffbb49':'white',color:'#132a3d',weight:on?3:1.3,fillOpacity:1}).setRadius(on?8:p.ids?6:big?4.5:2.3);
+ if(demand){
+  const symbol=demand.symbol(p);
+  m.setStyle({color:on?'#ffad20':'#fff',weight:on?3:1,fillOpacity:symbol.opacity,fillColor:symbol.color})
+    .setRadius(on?Math.max(8,symbol.radius):symbol.radius*(big?1:.60));
+  if(!m.getTooltip()?.options.permanent)m.setTooltipContent(label(p));
+ }else m.setStyle({fillColor:on?'#ffbb49':'white',color:'#132a3d',weight:on?3:1.3,fillOpacity:1}).setRadius(on?8:p.ids?6:big?4.5:2.3);
  if(on)m.bringToFront();
  if(p.avenue||p.id==="624"||p.id==="328"){
   const tooltip=m.getTooltip(), permanent=!!selected?.members?.includes(p);
@@ -95,8 +101,8 @@ function style(){
 function detail(p){
  const description=p.ids?'<small>Shared destination · Separate subway entries</small>':
     '<small>'+esc(locationText(p))+' · Complex '+p.id+'</small>';
- const children=p.members?.map(q=>'<button class="station" data-id="'+q.id+'"><b>'+esc(title(q))+'</b>'+badges(q)+'</button>').join('')||'';
- el('detail').innerHTML='<div class="row"><h1>'+esc(p.name)+'</h1>'+pinButton(p)+'<button id="close" aria-label="Clear selection" title="Clear selection (Esc)">×</button></div>'+description+badges(p)+children;
+ const children=p.members?.map(q=>'<button class="station" data-id="'+q.id+'"><b>'+esc(title(q))+'</b>'+badges(q)+(demand?demand.summary(q):'')+'</button>').join('')||'';
+ el('detail').innerHTML='<div class="row"><h1>'+esc(p.name)+'</h1>'+pinButton(p)+'<button id="close" aria-label="Clear selection" title="Clear selection (Esc)">×</button></div>'+description+badges(p)+(demand?demand.card(p):'')+children;
 }
 function deselect(){
  if(!selected)return;
@@ -113,7 +119,7 @@ function choose(p){
  if(selected===p)return deselect();
  selected=p;detail(p);style();
  map.setView(p.ll,p.ids?15:14,{animate:false});
- if(innerWidth<=760)document.querySelector("section").scrollIntoView();
+ if(innerWidth<=760)document.querySelector(demand?'#forecastControls':'section').scrollIntoView();
 }
 function normalize(text){
  return text.toLowerCase().replace(/(\d+)(st|nd|rd|th)\b/g,'$1')
@@ -136,8 +142,8 @@ for(const p of items){
  m.on('click',()=>choose(p)).on('mouseover',()=>lines(service?[service]:p.routes)).on('mouseout',focusLines);
  markers.set(p.id,m)
 }
-function refresh(fit=true){
- selected=null;el('detail').innerHTML='';
+function refresh(fit=true,keep=false){
+ if(!keep){selected=null;el('detail').innerHTML=''}
  const query=el('search').value.toLowerCase().trim();
  matches=searchStations(query);
  const results=service?matches:rollup(matches,hubs);
@@ -149,6 +155,7 @@ function refresh(fit=true){
  el('filter').textContent=service?(shuttle[service]?shuttle[service]+' shuttle':service+' train')+' · Daytime stops':'Daytime routes · Select a bullet to isolate a service.';
  for(const b of el('services').children)b.classList.toggle('active',b.dataset.service===service);
  style();
+ if(demand)demand.context(matches);
  if(fit&&matches.length)map.fitBounds(matches.map(p=>p.ll),{padding:[35,50],maxZoom:14,animate:false})
 }
 el('detail').onclick=el('results').onclick=e=>{
