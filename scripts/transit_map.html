@@ -26,7 +26,7 @@ main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}asi
 <script src="leaflet.js"></script><script src="maplibre-gl.js"></script><script src="bridge.js"></script><script src="network.js"></script><script src="destinations.js"></script>
 <script>
 const el=id=>document.getElementById(id), esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const map=L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:0.25,minZoom:9,maxZoom:16}).setView([40.745,-73.94],11);
+const map=L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:0.25,maxZoom:16}).setView([40.745,-73.94],11);
 L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix('Leaflet');
 map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning · NYC Parks · NYC OTI streets');
@@ -277,6 +277,18 @@ for(const p of items){
  m.on('click',()=>choose(p)).on('mouseover',()=>lines(service?[service]:p.routes)).on('mouseout',focusLines);
  markers.set(p.id,m)
 }
+const networkBounds=L.latLngBounds(points.map(p=>p.ll));
+const fitOptions={padding:[35,50],maxZoom:14,animate:false};
+function limitZoomOut(){
+ const overview=map.getZoom()===map.getMinZoom();
+ // getBoundsZoom clamps to the previous minimum unless we clear it first.
+ map.setMinZoom(0);
+ const padding=L.point(fitOptions.padding).multiplyBy(2);
+ map.setMinZoom(Math.min(fitOptions.maxZoom,map.getBoundsZoom(networkBounds,false,padding)));
+ if(overview)map.fitBounds(networkBounds,fitOptions);
+}
+map.on('resize',limitZoomOut);
+limitZoomOut();
 function refresh(fit=true,keep=false){
  if(!keep){selected=null;el('detail').innerHTML=''}
  const query=el('search').value.toLowerCase().trim();
@@ -291,7 +303,7 @@ function refresh(fit=true,keep=false){
  for(const b of el('services').children)b.classList.toggle('active',b.dataset.service===service);
  style();
  if(demand)demand.context(matches);
- if(fit&&matches.length)map.fitBounds(matches.map(p=>p.ll),{padding:[35,50],maxZoom:14,animate:false})
+ if(fit&&matches.length)map.fitBounds(matches.map(p=>p.ll),fitOptions)
 }
 el('detail').onclick=el('results').onclick=e=>{
  if(e.target.closest('#close'))return deselect();
