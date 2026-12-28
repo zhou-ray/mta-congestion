@@ -1,11 +1,20 @@
-# Sprint 15A · Private network forecast feed
+# Station entry forecasts
+
+**Refresh demand** runs on main every Monday and Thursday at 12:47 UTC. Maintainers can also dispatch it from Actions. It refreshes ridership inputs, runs the frozen R6 model, scores recent issues as observations arrive and calls the Pages workflow. The station planner refreshes independently.
+
+[Public releases](https://github.com/zhou-ray/mta-congestion/releases) separate the fitted model and forecast history from Git. Each issue-YYYY-MM-DD ZIP contains manifest.json, forecast.npz and 90 daily grids. Load the NPZ with NumPy using allow_pickle=False. Inspect dates and ids alongside values. The field order is in the manifest. When observations are available, scores.zip on the new release reports results for recent issues. Compare errors on matching observed rows.
+
+The workflow reuses the checksummed map and client assets in model-r6. Update the template and checksum when shipping client changes. After deployment and live checks, cleanup keeps the newest three dashboard-input releases. Model and issue releases are retained. Only the release pointer is committed for each dashboard refresh.
+
+## First issue
 
 The December 27, 2026 New York issue covers December 28 through March 27, 2027. The latest complete MTA day was December 16. Of 915,840 local slots across 424 subway complexes, 424 were excluded for the spring clock change and 572 lacked 20 comparable observations. The remaining **914,844 forecasts** include R6 volume, a seasonal reference and nominal 90% prediction limits.
 
-## Run privately
+## Run locally
 
 From the repository root, use the pinned dependencies, the [fitted R6 model](../demand/benchmark.md) in data/cache/volume and its [matching calibration table](../intervals/README.md). A different model hash requires a matching calibration run. The refresh needs network access. Keep the model, Parquet and generated issues outside Git.
 
+    gh release download model-r6 -R zhou-ray/mta-congestion -p R6.ubj -D data/cache/volume
     python -m scripts.network_forecast
     node scripts/check_network.mjs
     python -m unittest discover -s tests
@@ -30,7 +39,7 @@ Load one YYYY-MM-DD.json at a time. For station index i in manifest order and Ne
 
 Calculate relative change only for a positive reference. Display coverage and compare the same stations. Never extrapolate missing stations into a citywide total. Calibrated coverage varies by segment, especially on holidays. Entries do not establish train occupancy or service status.
 
-Keep forecast.npz private. It preserves the original float32 values for verification. Subsequent runs score matured observed pairs against the refreshed history and write per-issue files under scores/ without modifying forecasts. They report MAE, reference MAE, WAPE, interval coverage, width and interval score. Outcomes may be revised. Once the first target falls outside the rolling history, retain the last score. Do not pool overlapping issues as independent observations. No outcomes were available at initial issue.
+The public issue archive includes forecast.npz. It preserves the original float32 values for verification. Subsequent runs score matured observed pairs against the refreshed history and write per-issue files under scores/ without modifying forecasts. They report MAE, reference MAE, WAPE, interval coverage, width and interval score. Outcomes may be revised. Once the first target falls outside the rolling history, retain the last score. Do not pool overlapping issues as independent observations. No outcomes were available at initial issue.
 
 ## Measured costs
 
@@ -50,7 +59,7 @@ Single local run with an unchanged warm feed. Wall times exclude Python startup.
 
 The Node check reads actual files and verifies SHA-256, grid dimensions, bounds and support. Parse time excludes disk, network, validation and rendering. Only JSON is needed for the dashboard. Set an archive retention policy before enabling frequent unattended runs.
 
-## Sprint 15B.1 · Private map
+## Sprint 15B.1 · Local map
 
 Build the [geographic assets](../geography/README.md) and the volume issue first. From the repository root run
 
@@ -86,7 +95,7 @@ On the development machine the median time from navigation to the Forecast ready
 
 ## Sprint 16A · Static dashboard staging
 
-The existing planner still owns the public URL and its scheduled refresh. Staging reads the most recent verified private issue without running ingestion, inference or a deployment. Use the pinned [geography inputs and geometry dependencies](../geography/README.md) and an existing local issue. From the repository root run
+The existing planner still owns the public URL and its scheduled refresh. Staging reads the most recent verified local issue without running ingestion, inference or a deployment. Use the pinned [geography inputs and geometry dependencies](../geography/README.md) and an existing local issue. From the repository root run
 
     PYTHONPATH=data/cache/geo/lib python -m scripts.stage_dashboard
 
@@ -98,7 +107,7 @@ Open http://127.0.0.1:8000/ in a browser. The hosted build needs HTTPS or localh
 
 The staging builder verifies the issue and pinned geography inputs, rebuilds the map, and writes a new content-addressed directory. A repeat build checks the existing release before returning it. Serve index.html with revalidation. Its nine versioned assets and issue-specific JSON paths are suitable for immutable caching. A fresh page requests a single day. The browser verifies its hash before parsing. Keep earlier assets available for open tabs during any future rollout.
 
-The initial December 27 issue produced 100 files totaling 30,129,725 bytes before HTTP compression. The package deliberately includes rounded forecasts and historical references for 90 dates. It excludes the model, private archive, source extracts, scores, credentials and JavaScript day wrappers. Review the data release and hosting permissions before making the bundle public. Never serve the repository or the cache parent as a web root.
+The initial December 27 issue produced 100 files totaling 30,129,725 bytes before HTTP compression. The package deliberately includes rounded forecasts and historical references for 90 dates. It excludes the model, full-precision archive, source extracts, scores, credentials and JavaScript day wrappers. Review the data release and hosting permissions before making the bundle public. Never serve the repository or the cache parent as a web root.
 
 ### Release checks
 
@@ -117,7 +126,7 @@ From a clean branch with the Sprint 16A prerequisites and a new output filename,
     PYTHONPATH=data/cache/geo/lib python -m scripts.dashboard_release package --bundle data/cache/new-dashboard.zip
     python -m unittest discover -s tests
 
-The command verifies the private issue and geography before creating a ZIP. Review the 101-file allowlist and recorded SHA-256 digest. The ZIP contains the client code as well as the forecast, so rebuild it when either changes. Do not upload unreviewed files.
+The command verifies the local issue and geography before creating a ZIP. Review the 101-file allowlist and recorded SHA-256 digest. The ZIP contains the client code as well as the forecast, so rebuild it when either changes. Do not upload unreviewed files.
 
 ### Deployment
 

@@ -1,12 +1,16 @@
 # NYC Subway Demand Intelligence
 
-[Private forecast feed](results/network/README.md) · [Prediction intervals](results/intervals/README.md) · [Hourly demand benchmark](results/demand/benchmark.md) · [Data readiness](results/demand/README.md) · [Evaluation protocol](results/demand/protocol.md)
+[Forecast data and reproduction guide](results/network/README.md) · [Prediction intervals](results/intervals/README.md) · [Hourly demand benchmark](results/demand/benchmark.md) · [Data readiness](results/demand/README.md) · [Evaluation protocol](results/demand/protocol.md)
 
 Across 424 subway complexes, XGBoost corrections to a rolling mean reduced retrospective hourly entry MAE by 9.0% against the selected seasonal median under a simulated 14-day delay. The public planner below still uses historical frequencies.
 
 **[Explore the subway demand dashboard](https://zhou-ray.github.io/mta-congestion/dashboard/)**
 
 Compare hourly station entries with typical demand and view prediction intervals for individual stations. Check the issue date and data cutoff in the dashboard. These independent forecasts estimate entries, not train occupancy. The historical planner refreshes separately.
+
+[Download the R6 model](https://github.com/zhou-ray/mta-congestion/releases/tag/model-r6) · [Browse forecast archives](https://github.com/zhou-ray/mta-congestion/releases) · [Inspect refresh runs](https://github.com/zhou-ray/mta-congestion/actions/workflows/refresh_demand.yml)
+
+**See a surprising forecast?** [Open an issue](https://github.com/zhou-ray/mta-congestion/issues/new?template=forecast.md) with a dashboard link and what you observed. Contributions are welcome, especially reproducible comparisons with the seasonal baseline. Please leave credentials and raw data out of issues and pull requests.
 
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
