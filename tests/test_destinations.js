@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const {destinations, rollup, destinationDemand} = require('../scripts/destinations.js');
+const points = ['164','318','624','328','22','329','333','413','158','311','38','397','476','79'].map(id=>({id}));
+const rows = rollup(points,destinations);
+assert.deepEqual(rows.map(p=>p.id),['penn','wtc',...points.slice(4).map(p=>p.id)]);
+assert.deepEqual(rollup(points.slice(1,2),destinations),points.slice(1,2));
+const demand=destinationDemand(rows[0], id=>id==='164'?[40,100]:[60,25]);
+assert.equal(demand.expected,100);
+assert.equal(demand.typical,125);
+assert(Math.abs(demand.change+.2)<1e-10);
+assert.equal(destinationDemand(rows[0], id=>id==='164'?null:[10,12]),null);
+assert.equal(destinationDemand(rows[1], ()=>[0,0]).change,null);

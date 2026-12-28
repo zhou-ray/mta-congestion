@@ -168,5 +168,5 @@ if __name__=="__main__":
         pinned.write_text(json.dumps(hashes, indent=2)+"\n")
     packed=json.dumps(data,separators=(",",":"),ensure_ascii=False).replace("<",r"\u003c")
     (ROOT/"network.js").write_text("const network="+packed+";")
-    for file in ("transit_map.html","geo_compare.html"):
+    for file in ("transit_map.html","geo_compare.html","destinations.js"):
         shutil.copyfile(Path(__file__).with_name(file), ROOT/file)
