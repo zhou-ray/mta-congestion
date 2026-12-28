@@ -301,13 +301,18 @@ for(const p of items){
 const networkBounds=L.latLngBounds(points.map(p=>p.ll));
 const fitOptions={padding:[35,50],maxZoom:14,animate:false};
 // Leave room past the outer stations, keeping wide overviews centered.
-function limitSidePan(){
- const center=networkBounds.getCenter().lng;
- const halfView=180*map.getSize().x/map.options.crs.scale(map.getZoom());
- const span=Math.max(halfView,networkBounds.getEast()-center+.06);
- map.setMaxBounds([[-85,center-span],[85,center+span]]);
+function limitPan(){
+ const nw=map.project(networkBounds.getNorthWest());
+ const se=map.project(networkBounds.getSouthEast());
+ const center=nw.add(se).divideBy(2);
+ const half=se.subtract(nw).divideBy(2);
+ const view=map.getSize().divideBy(2);
+ // Use the same projected margin on both axes as latitude changes with scale.
+ const margin=map.options.crs.scale(map.getZoom())*.06/360;
+ const span=L.point(Math.max(view.x,half.x+margin),Math.max(view.y,half.y+margin));
+ map.setMaxBounds([map.unproject(center.subtract(span)),map.unproject(center.add(span))]);
 }
-map.on('zoomend',limitSidePan);
+map.on('zoomend',limitPan);
 function limitZoomOut(){
  const overview=map.getZoom()===map.getMinZoom();
  // getBoundsZoom clamps to the previous minimum unless we clear it first.
@@ -315,7 +320,7 @@ function limitZoomOut(){
  const padding=L.point(fitOptions.padding).multiplyBy(2);
  map.setMinZoom(Math.min(fitOptions.maxZoom,map.getBoundsZoom(networkBounds,false,padding)));
  if(overview)map.fitBounds(networkBounds,fitOptions);
- limitSidePan();
+ limitPan();
 }
 map.on('resize',limitZoomOut);
 limitZoomOut();
