@@ -17,6 +17,7 @@ SOURCES = {
     "s692-irgq.json": URL+"s692-irgq.json?%24limit=5000",
     "5f5g-n3cz.json": URL+"5f5g-n3cz.json?%24limit=5000",
     "39hk-dx4f.json": URL+"39hk-dx4f.json?%24limit=5000",
+    "parks.json": "https://data.cityofnewyork.us/resource/xhvt-s4va.geojson?$limit=10000",
     "nta.json": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500",
     "routes.zip": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_supplemented.zip",
     **{f"{lib}.{ext}": f"https://unpkg.com/{lib}@{ver}/dist/{lib}.{ext}"
@@ -69,6 +70,44 @@ def services(row):
 def feature(geom, **props):
     from shapely.geometry import mapping
     return dict(type="Feature",properties=props,geometry=mapping(geom))
+
+
+def park_level(acres):
+    return 10 if acres >= 40 else 12 if acres >= 5 else 14
+
+
+def park_layer(records):
+    """Compact NYC Parks polygons. Areas only determine display priority."""
+    from shapely.geometry import shape, mapping
+    from shapely import set_precision
+    if len(records) >= 10000:
+        raise ValueError("Possible truncated parks response")
+    output = []
+    for record in records:
+        props = record["properties"]
+        if props["borough"] == "R":
+            continue
+        geom = shape(record["geometry"])
+        if not geom.is_valid:
+            geom = geom.buffer(0)
+        acres = geom.area * 111000 * 84400 / 4047
+        if acres < .35:
+            continue
+        level = park_level(acres)
+        simple = set_precision(geom.simplify(.00009 if level==10 else .00004), .00001)
+        if simple.is_empty or simple.geom_type not in ("Polygon","MultiPolygon"):
+            continue
+        shapes = list(simple.geoms) if simple.geom_type=="MultiPolygon" else [simple]
+        main = max(shapes,key=lambda part:part.area)
+        center = main.centroid
+        if not main.covers(center):
+            center = main.representative_point()
+        output.append(dict(level=level,name=props.get("propertyname",""),id=props["gispropnum"],
+                           center=[round(center.y,5),round(center.x,5)],
+                           rings=[mapping(part)["coordinates"] for part in shapes]))
+    if not {"M010","B073","Q099","X092"} <= {p["id"] for p in output}:
+        raise ValueError("Missing landmark parks")
+    return output
 
 
 def build():
@@ -140,7 +179,9 @@ def build():
     for f in points:
         p = f["properties"]
         p["aliases"] = aliases(ref[p["id"]])
-    return dict(land=land,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
+    parks = park_layer(read("parks.json")["features"])
+    print("Park levels",Counter(p["level"] for p in parks))
+    return dict(land=land,parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 
 if __name__=="__main__":

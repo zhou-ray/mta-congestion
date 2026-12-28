@@ -6,6 +6,10 @@ from scripts.transit_geo import route, services, PENN
 
 
 class TransitGeoTests(unittest.TestCase):
+    def test_park_detail_levels(self):
+        from scripts.transit_geo import park_level
+        self.assertEqual([park_level(n) for n in (1, 5, 39, 40, 800)], [14,12,12,10,10])
+
     def test_service_identity(self):
         for boro, raw in [("Bk","SF"),("Q","SR"),("M","ST")]:
             self.assertEqual(services(dict(borough=boro,daytime_routes="S")), [route(raw)])

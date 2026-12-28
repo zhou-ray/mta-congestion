@@ -10,6 +10,8 @@ main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}asi
 .shuttle sub{font-size:.62em;position:relative;top:.32em;line-height:1}
 #close{flex:none;font-size:22px;width:38px;height:38px;padding:0}
 #detail h1{min-width:0;overflow-wrap:anywhere}
+.local-view .area{display:none}
+.parkName{display:grid;place-content:center;text-align:center;color:#285b38;font:italic bold 11px/1.1 Arial;text-shadow:0 0 3px white,0 0 3px white;pointer-events:none}
 </style>
 <header><strong>NYC Subway Demand</strong><span>NETWORK STUDY</span></header>
 <main><aside><input id="search" type="search" placeholder="Station, landmark or neighborhood" aria-label="Search stations">
@@ -24,9 +26,42 @@ const el=id=>document.getElementById(id), esc=s=>s.replaceAll('&','&amp;').repla
 const map=L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:0.25,minZoom:9,maxZoom:16}).setView([40.745,-73.94],11);
 L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix('Leaflet');
-map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning 2020 NTAs');
+map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning · NYC Parks');
 L.geoJSON(network.land,{interactive:false,style:{color:'#fff',weight:.9,fillColor:'#f6f5ee',fillOpacity:1}}).addTo(map);
-const lineLayer=L.geoJSON(network.lines,{interactive:false,style:f=>({color:f.properties.color,weight:3,opacity:.62})}).addTo(map);
+// Keep park polygons under the route network even when layers are toggled.
+map.createPane('parks').style.zIndex=410;
+map.createPane('routes').style.zIndex=420;
+map.createPane('parkLabels').style.zIndex=430;
+const parkLayers=new Map();
+const labelZoom={
+ M010:12,B073:12,Q099:12,X092:12,X039:12,Q015:12,Q021:12,Q001Group:12,B057:12,
+ M104:13,M042:13,X010:13,B058:13,Q004:13,B032:13,B431:13,M071Group:14,
+ M005:14,M056:14,M088:14,M098:14,M089:15,M008:15,M052:15
+};
+for(const level of [10,12,14]){
+ const rings=network.parks.filter(p=>p.level===level).flatMap(p=>p.rings);
+ const coords=L.GeoJSON.coordsToLatLngs(rings,2);
+ parkLayers.set(L.polygon(coords,{pane:'parks',interactive:false,stroke:false,
+   fillColor:'#a9d6a3',fillOpacity:.88,smoothFactor:.45}),level===10?map.getMinZoom():level);
+}
+for(const p of network.parks){
+ if(!labelZoom[p.id])continue;
+ const name=p.id==='Q099'?'Flushing Meadows<br>Corona Park':esc(p.name);
+ const marker=L.marker(p.center,{pane:'parkLabels',interactive:false,keyboard:false,
+  icon:L.divIcon({className:'parkName',html:name,iconSize:[112,26]})});
+ parkLayers.set(marker,labelZoom[p.id]);
+}
+function showParks(){
+ const zoom=map.getZoom();
+ el('map').classList.toggle('local-view',zoom>=12);
+ for(const [layer,min] of parkLayers){
+  if(zoom>=min && !map.hasLayer(layer))layer.addTo(map);
+  else if(zoom<min && map.hasLayer(layer))layer.remove();
+ }
+}
+map.on('zoomend',showParks);
+showParks();
+const lineLayer=L.geoJSON(network.lines,{pane:'routes',interactive:false,style:f=>({pane:'routes',color:f.properties.color,weight:3,opacity:.62})}).addTo(map);
 map.createPane('stations');map.getPane('stations').style.zIndex=450;
 const shuttle={FS:'Franklin Ave',GS:'42 St',H:'Rockaway Park'};
 const suffix={FS:'F',GS:'42',H:'R'};

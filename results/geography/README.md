@@ -2,6 +2,12 @@
 
 Open data/cache/geo/transit_map.html after the local build. The preview uses local boundaries, Leaflet canvas layers and route bullets. It needs no key, external tiles or running server after generation. It has no street labels, trip planning, forecast overlay or live service changes. Coincident services can obscure one another until filtered.
 
+## Park landmarks
+
+The local map uses [NYC Parks Functional Parkland](https://data.cityofnewyork.us/d/xhvt-s4va) for orientation. These are simplified park boundaries, not a survey of vegetation or public access. The four subway boroughs include 1,199 rendered features in the pinned snapshot. Small sites under roughly 0.35 acres are omitted. Approximate area determines display priority only.
+
+The citywide view includes 70 large properties. Zoom 12 adds 166 mid-sized properties and replaces borough names with landmark labels. Zoom 14 adds another 963 smaller properties. Twenty-four selected park names appear progressively. All park layers are noninteractive and remain below subway markers. The renderer comparison below predates this layer.
+
 ## Identity checks
 
 All 424 subway IDs joined to [MTA complexes](https://data.ny.gov/d/5f5g-n3cz) with matching boroughs. Retain string IDs as forecast keys. [53 repeated names](duplicates.csv) cover 132 complexes. Show borough and approximate area, then the [MTA line](https://data.ny.gov/d/39hk-dx4f) where needed. Use routes as a final distinction. [NYC 2020 statistical areas](https://data.cityofnewyork.us/d/9nt8-h7nd) are approximate location hints. Marble Hill–225 St has no same-borough polygon match and falls back to borough and service. Complex coordinates may be offset from individual platforms.
