@@ -1,0 +1,133 @@
+id,name,borough,area,avenue,routes,line
+156,103 St,Manhattan,Central Park,,C B,
+309,103 St,Manhattan,Upper West Side-Manhattan Valley,,1,
+395,103 St,Manhattan,East Harlem (South),,6,
+193,104 St,Queens,South Ozone Park,,A,
+82,104 St,Queens,Richmond Hill,,J Z,
+194,111 St,Queens,South Ozone Park,,A,
+449,111 St,Queens,North Corona,,7,
+81,111 St,Queens,Richmond Hill,,J,
+154,116 St,Manhattan,Harlem (South),,C B,8th Av - Fulton St
+393,116 St,Manhattan,East Harlem (North),,6,
+440,116 St,Manhattan,Harlem (South),,2 3,Lenox - White Plains Rd
+153,125 St,Manhattan,Morningside Heights,,A C B D,8th Av - Fulton St
+306,125 St,Manhattan,Morningside Heights,,1,Broadway - 7Av
+392,125 St,Manhattan,East Harlem (North),,4 5 6,
+439,125 St,Manhattan,Harlem (South),,2 3,
+152,135 St,Manhattan,Manhattanville-West Harlem,,C B,
+438,135 St,Manhattan,Harlem (North),,2 3,
+151,145 St,Manhattan,Hamilton Heights-Sugar Hill,,A C B D,8th Av - Fulton St / Concourse
+304,145 St,Manhattan,Hamilton Heights-Sugar Hill,,1,Broadway - 7Av
+437,145 St,Manhattan,Harlem (North),,3,
+150,155 St,Manhattan,Hamilton Heights-Sugar Hill,,C,
+220,155 St,Manhattan,Harlem (North),,B D,
+218,167 St,Bronx,Concourse-Concourse Village,,B D,Concourse
+388,167 St,Bronx,Concourse-Concourse Village,,4,Jerome Av
+217,170 St,Bronx,Mount Eden-Claremont (West),,B D,Concourse
+387,170 St,Bronx,Mount Eden-Claremont (West),,4,Jerome Av
+245,18 Av,Brooklyn,Flatbush (West)-Ditmas Park-Parkville,,F,
+66,18 Av,Brooklyn,Bensonhurst,,D,West End
+74,18 Av,Brooklyn,Bensonhurst,,N,Sea Beach
+146,181 St,Manhattan,Washington Heights (North),,A,8th Av - Fulton St
+301,181 St,Manhattan,Washington Heights (North),,1,Broadway - 7Av
+67,20 Av,Brooklyn,Bensonhurst,,D,West End
+75,20 Av,Brooklyn,Bensonhurst,,N,Sea Beach
+14,23 St,Manhattan,Midtown South-Flatiron-Union Square,,R W,Broadway - Brighton
+165,23 St,Manhattan,Chelsea-Hudson Yards,,C E,8th Av - Fulton St
+228,23 St,Manhattan,Midtown South-Flatiron-Union Square,,F M,6th Av - Culver
+320,23 St,Manhattan,Chelsea-Hudson Yards,,1,Broadway - 7Av
+13,28 St,Manhattan,Midtown South-Flatiron-Union Square,,R W,Broadway - Brighton
+319,28 St,Manhattan,Midtown South-Flatiron-Union Square,,1,Broadway - 7Av
+404,28 St,Manhattan,Midtown South-Flatiron-Union Square,,6,Lexington Av
+164,34 St-Penn Station,Manhattan,Midtown-Times Square,8th Ave,A C E,
+318,34 St-Penn Station,Manhattan,Midtown South-Flatiron-Union Square,7th Ave,1 2 3,
+272,36 St,Queens,Sunnyside Yards (North),,M R,
+32,36 St,Brooklyn,Sunset Park (West),,D N R,
+162,50 St,Manhattan,Hell's Kitchen,,C E,
+316,50 St,Manhattan,Midtown-Times Square,,1,
+61,50 St,Brooklyn,Borough Park,,D,
+240,7 Av,Brooklyn,Park Slope,,F G,
+277,7 Av,Manhattan,Midtown-Times Square,,E B D,
+41,7 Av,Brooklyn,Prospect Heights,,B Q,
+160,72 St,Manhattan,Central Park,,C B,
+313,72 St,Manhattan,Upper West Side-Lincoln Square,,1 2 3,
+477,72 St,Manhattan,Upper East Side-Lenox Hill-Roosevelt Island,,Q,
+37,77 St,Brooklyn,Bay Ridge,,R,
+398,77 St,Manhattan,Upper East Side-Carnegie Hill,,6,
+312,79 St,Manhattan,Upper West Side (Central),,1,
+65,79 St,Brooklyn,Bensonhurst,,D,
+158,86 St,Manhattan,Central Park,,C B,
+311,86 St,Manhattan,Upper West Side (Central),,1,
+38,86 St,Brooklyn,Bay Ridge,,R,
+397,86 St,Manhattan,Upper East Side-Carnegie Hill,,4 5 6,
+476,86 St,Manhattan,Upper East Side-Yorkville,,Q,
+79,86 St,Brooklyn,Gravesend (East)-Homecrest,,N,
+157,96 St,Manhattan,Central Park,,C B,
+310,96 St,Manhattan,Upper West Side (Central),,1 2 3,
+396,96 St,Manhattan,Upper East Side-Carnegie Hill,,6,
+475,96 St,Manhattan,East Harlem (South),,Q,
+251,Avenue U,Brooklyn,Gravesend (East)-Homecrest,,F,
+52,Avenue U,Brooklyn,Madison,,Q,
+78,Avenue U,Brooklyn,Gravesend (West),,N,
+247,Bay Pkwy,Brooklyn,Mapleton-Midwood (West),,F,
+68,Bay Pkwy,Brooklyn,Gravesend (West),,D,
+76,Bay Pkwy,Brooklyn,Bensonhurst,,N,
+236,Bergen St,Brooklyn,Downtown Brooklyn-DUMBO-Boerum Hill,,F G,
+339,Bergen St,Brooklyn,Park Slope,,2 3,
+286,Broadway,Brooklyn,East Williamsburg,,G,
+4,Broadway,Queens,Astoria (Central),,N W,
+169,Canal St,Manhattan,Tribeca-Civic Center,,A C E,
+325,Canal St,Manhattan,SoHo-Little Italy-Hudson Square,,1,Broadway - 7Av
+623,Canal St,Manhattan,SoHo-Little Italy-Hudson Square,,6 J Z N Q R W,Broadway / Jamaica / Lexington Av / Manhattan Bridge
+155,Cathedral Pkwy (110 St),Manhattan,Harlem (South),,C B,
+308,Cathedral Pkwy (110 St),Manhattan,Upper West Side-Manhattan Valley,,1,
+243,Church Av,Brooklyn,Kensington,,F G,
+356,Church Av,Brooklyn,East Flatbush-Erasmus,,2 5,
+44,Church Av,Brooklyn,Flatbush (West)-Ditmas Park-Parkville,,B Q,
+177,Clinton-Washington Avs,Brooklyn,Clinton Hill,,C,8th Av - Fulton St
+291,Clinton-Washington Avs,Brooklyn,Clinton Hill,,G,Crosstown
+127,DeKalb Av,Brooklyn,Bushwick (West),,L,
+26,DeKalb Av,Brooklyn,Downtown Brooklyn-DUMBO-Boerum Hill,,B Q R,
+144,Dyckman St,Manhattan,Washington Heights (North),,A,8th Av - Fulton St
+299,Dyckman St,Manhattan,Washington Heights (North),,1,Broadway - 7Av
+287,Flushing Av,Brooklyn,South Williamsburg,,G,
+98,Flushing Av,Brooklyn,Bedford-Stuyvesant (East),,M J,
+213,Fordham Rd,Bronx,Fordham Heights,,B D,
+382,Fordham Rd,Bronx,University Heights (North)-Fordham,,4,
+242,Fort Hamilton Pkwy,Brooklyn,Windsor Terrace-South Slope,,F G,
+60,Fort Hamilton Pkwy,Brooklyn,Sunset Park (East)-Borough Park (West),,D,
+72,Fort Hamilton Pkwy,Brooklyn,Borough Park,,N,
+292,Fulton St,Brooklyn,Fort Greene,,G,
+628,Fulton St,Manhattan,Financial District-Battery Park City,,2 3 4 5 A C J Z,
+123,Grand St,Brooklyn,East Williamsburg,,L,
+231,Grand St,Manhattan,Lower East Side,,B D,
+421,Gun Hill Rd,Bronx,Williamsbridge-Olinville,,2 5,
+444,Gun Hill Rd,Bronx,Pelham Gardens,,5,
+129,Halsey St,Queens,Ridgewood,,L,
+94,Halsey St,Brooklyn,Bushwick (East),,J,
+250,Kings Hwy,Brooklyn,Gravesend (East)-Homecrest,,F,
+51,Kings Hwy,Brooklyn,Madison,,B Q,
+77,Kings Hwy,Brooklyn,Gravesend (West),,N,
+212,Kingsbridge Rd,Bronx,Bedford Park,,B D,Concourse
+381,Kingsbridge Rd,Bronx,Bedford Park,,4,Jerome Av
+136,New Lots Av,Brooklyn,Brownsville,,L,
+352,New Lots Av,Brooklyn,East New York-New Lots,,3,
+179,Nostrand Av,Brooklyn,Bedford-Stuyvesant (West),,A C,
+343,Nostrand Av,Brooklyn,Crown Heights (South),,3,
+424,Pelham Pkwy,Bronx,Pelham Parkway-Van Nest,,2 5,
+445,Pelham Pkwy,Bronx,Pelham Gardens,,5,
+30,Prospect Av,Brooklyn,Sunset Park (West),,R,
+432,Prospect Av,Bronx,Melrose,,2 5,
+22,Rector St,Manhattan,Financial District-Battery Park City,,R W,Broadway
+329,Rector St,Manhattan,Financial District-Battery Park City,,1,Broadway - 7Av
+183,Rockaway Av,Brooklyn,Ocean Hill,,C,
+348,Rockaway Av,Brooklyn,Brownsville,,3,
+168,Spring St,Manhattan,SoHo-Little Italy-Hudson Square,,C E,8th Av - Fulton St
+409,Spring St,Manhattan,SoHo-Little Italy-Hudson Square,,6,Lexington Av
+186,Van Siclen Av,Brooklyn,East New York (North),,C,8th Av - Fulton St
+351,Van Siclen Av,Brooklyn,East New York-New Lots,,3,
+90,Van Siclen Av,Brooklyn,East New York (North),,J Z,Jamaica
+333,Wall St,Manhattan,Financial District-Battery Park City,,2 3,Clark St
+413,Wall St,Manhattan,Financial District-Battery Park City,,4 5,Lexington Av
+264,Woodhaven Blvd,Queens,Elmhurst,,M R,
+83,Woodhaven Blvd,Queens,Woodhaven,,J Z,

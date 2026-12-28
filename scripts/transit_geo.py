@@ -1,0 +1,136 @@
+"""Build local, tile-free service map from official open data. Run from repo root."""
+import csv
+from collections import Counter
+import hashlib
+import io
+import json
+from pathlib import Path
+import zipfile
+import shutil
+
+
+
+ROOT = Path("data/cache/geo")
+REPORT = Path("results/geography")
+URL = "https://data.ny.gov/resource/"
+SOURCES = {
+    "s692-irgq.json": URL+"s692-irgq.json?%24limit=5000",
+    "5f5g-n3cz.json": URL+"5f5g-n3cz.json?%24limit=5000",
+    "39hk-dx4f.json": URL+"39hk-dx4f.json?%24limit=5000",
+    "nta.json": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500",
+    "routes.zip": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_supplemented.zip",
+    **{f"{lib}.{ext}": f"https://unpkg.com/{lib}@{ver}/dist/{lib}.{ext}"
+       for lib,ver in [("leaflet","1.9.4"),("maplibre-gl","5.6.1")] for ext in ["js","css"]}
+}
+PENN = {"164":"8th Ave", "318":"7th Ave"}
+BORO = dict(M="Manhattan", Bk="Brooklyn", Q="Queens", Bx="Bronx", BX="Bronx")
+
+
+def route(raw):
+    return {"5 Peak":"5","SF":"FS","ST":"GS","SR":"H"}.get(raw,raw)
+
+
+def services(row):
+    shuttle = {"M":"GS","Q":"H","Bk":"FS"}.get(row["borough"])
+    return [shuttle if r=="S" else r for r in row["daytime_routes"].split()]
+
+
+def feature(geom, **props):
+    from shapely.geometry import mapping
+    return dict(type="Feature",properties=props,geometry=mapping(geom))
+
+
+def build():
+    from shapely.geometry import shape, Point
+    read = lambda file: json.loads((ROOT/file).read_bytes())
+    source = read("5f5g-n3cz.json")
+    ref = {x["complex_id"]:x for x in source}
+    if len(source)!=len(ref):
+        raise ValueError("Nonunique MTA IDs")
+    with (Path("results/demand/stations.csv")).open() as f:
+        stations = [r for r in csv.DictReader(f) if r["mode"]=="subway"]
+    areas = [(f["properties"],shape(f["geometry"])) for f in read("nta.json")["features"]]
+    with zipfile.ZipFile(ROOT/"routes.zip") as archive:
+        palette = {x["route_id"]:[x["route_color"],x["route_text_color"]]
+                   for x in csv.DictReader(io.TextIOWrapper(archive.open("routes.txt")))}
+    lines = []
+    for r in read("s692-irgq.json"):
+        if r["service"]=="SIR":
+            continue
+        k = route(r["service"])
+        geom = shape(r["geometry"])
+        if geom.is_empty or not geom.is_valid or geom.geom_type!="MultiLineString":
+            raise ValueError(k)
+        lines.append(feature(geom.simplify(.000035),service=k,color="#"+palette[k][0]))
+    points = []
+    for station in stations:
+        key = station["id"]
+        row = ref[key]
+        boro = station["borough"]
+        if BORO[row["borough"]] != boro:
+            raise ValueError(key)
+        point = Point(float(row["longitude"]),float(row["latitude"]))
+        areas_here = [a["ntaname"] for a,g in areas if a["boroname"]==boro and g.covers(point)]
+        area = areas_here[0] if len(areas_here)==1 else ""
+        points.append(feature(point,id=key,name=row["stop_name"],borough=boro,area=area,
+                              avenue=PENN.get(key,""),routes=services(row)))
+    used = {r for f in points for r in f["properties"]["routes"]}
+    if used != {f["properties"]["service"] for f in lines} or len(points)!=424:
+        raise ValueError(used.symmetric_difference({f["properties"]["service"] for f in lines}))
+    names = Counter(p["properties"]["name"] for p in points)
+    duplicates = [f["properties"] for f in points if names[f["properties"]["name"]]>1]
+    physical = read("39hk-dx4f.json")
+    locations = Counter((r["name"],r["borough"],r["area"]) for r in duplicates)
+    for f in points:
+        r = f["properties"]
+        shared = locations[(r["name"],r["borough"],r["area"])] > 1
+        r["line"] = " / ".join(sorted({x["line"] for x in physical if x["complex_id"] == r["id"]})) if shared else ""
+    for p in points:
+        site = shape(p["geometry"])
+        for service in p["properties"]["routes"]:
+            distance = min(shape(f["geometry"]).distance(site) for f in lines
+                           if f["properties"]["service"]==service)
+            if distance > .004:
+                raise ValueError(f"Check mapped service {service} at {site}")
+    labels = {(p["name"],p["borough"],p["area"],p["avenue"],tuple(p["routes"])) for p in duplicates}
+    if len(labels)!=len(duplicates):
+        raise ValueError("Ambiguous labels remain")
+    land = [feature(g.simplify(.0002)) for a,g in areas if a["boroname"]!="Staten Island"]
+    REPORT.mkdir(exist_ok=True,parents=True)
+    with (REPORT/"duplicates.csv").open("w") as f:
+        w = csv.DictWriter(f,fieldnames=list(duplicates[0]),lineterminator="\n")
+        w.writeheader()
+        for r in sorted(duplicates,key=lambda p:p["name"]):
+            w.writerow(dict(r,routes=" ".join(r["routes"])))
+    print(len(lines),len(used),len(duplicates),len(set(p["name"] for p in duplicates)))
+    print("No area",[f["properties"]["name"] for f in points if not f["properties"]["area"]])
+    return dict(land=land,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
+
+
+if __name__=="__main__":
+    import argparse
+    import requests
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--reviewed-geography",action="store_true")
+    parser.add_argument("--fetch",action="store_true")
+    args=parser.parse_args()
+    ROOT.mkdir(parents=True,exist_ok=True)
+    for name,url in SOURCES.items():
+        file=ROOT/name
+        if args.fetch and not file.exists():
+            response=requests.get(url,timeout=120)
+            response.raise_for_status()
+            file.write_bytes(response.content)
+    hashes = {key:hashlib.sha256((ROOT/key).read_bytes()).hexdigest() for key in SOURCES}
+    pinned = REPORT/"sources.json"
+    expected = json.loads(pinned.read_text())
+    changed = [name for name in hashes if hashes[name] != expected.get(name)]
+    if changed and (not args.reviewed_geography or any(k.endswith((".js",".css")) for k in changed)):
+        raise ValueError(f"Review changed sources before building: {changed}")
+    data=build()
+    if changed:
+        pinned.write_text(json.dumps(hashes, indent=2)+"\n")
+    packed=json.dumps(data,separators=(",",":"),ensure_ascii=False).replace("<",r"\u003c")
+    (ROOT/"network.js").write_text("const network="+packed+";")
+    for file in ("transit_map.html","geo_compare.html"):
+        shutil.copyfile(Path(__file__).with_name(file), ROOT/file)
