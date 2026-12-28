@@ -27,3 +27,12 @@ assert.equal(feb[28].enabled,true);
 assert.equal(calendarMonth('2027-02',new Set()).length,28);
 assert.equal(networkVolume(['610','absent'],lookup).expected,8598);
 assert.equal(networkVolume(['absent'],lookup),null);
+
+const {sharedView}=require('../scripts/demand_map.js');
+const dates=['2026-12-28'], ids=new Set(['penn','610','164','318']);
+assert.deepEqual(sharedView(new URLSearchParams(
+  'station=610&date=2026-12-28&hour=0&layer=change&pins=penn,610,penn,164,318'),dates,ids),
+  {station:'610',date:dates[0],hour:'0',layer:'change',pins:['penn','610','164']});
+assert.deepEqual(sharedView(new URLSearchParams(
+  'station=bad&date=old&hour=24&layer=constructor&pins=missing'),dates,ids),
+  {station:null,date:null,hour:'8',layer:'entries',pins:[]});

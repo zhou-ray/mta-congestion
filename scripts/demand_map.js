@@ -91,6 +91,18 @@ function setupCalendar(date,dates,today,pause){
   };
 }
 
+function sharedView(params,dates,ids){
+  const hour=params.get('hour'), layer=params.get('layer'), day=params.get('date');
+  const pins=new Set((params.get('pins')||'').split(',').filter(id=>ids.has(id)));
+  return {
+    date:dates.includes(day)?day:null,
+    hour:hour!==null && /^(?:[0-9]|1[0-9]|2[0-3])$/.test(hour)?hour:'8',
+    layer:Object.hasOwn(layers,layer)?layer:'entries',
+    station:ids.has(params.get('station'))?params.get('station'):null,
+    pins:[...pins].slice(0,3)
+  };
+}
+
 function startForecast(){
   document.querySelector('main').insertAdjacentHTML('beforebegin',`
     <div id="forecastControls">
@@ -158,10 +170,46 @@ function startForecast(){
   const time=h=>(h%12||12)+(h<12?' AM':' PM');
   const number=x=>Math.round(x).toLocaleString('en-US');
   const pct=x=>x==null?'Unavailable':(x>0?'+':'')+(100*x).toFixed(1)+'%';
-  setupCalendar(date,dates,today,pause);
+  const params=new URLSearchParams(location.search);
+  const stations=new Map(items.map(p=>[p.id,p]));
+  const view=sharedView(params,dates,stations);
+  setupCalendar(date,dates,view.date||today,pause);
   for(let h=0;h<24;h++)hour.add(new Option(time(h),h));
-  hour.value='8';
-  let rows=null,request=0,layer='entries',failed=false;
+  hour.value=view.hour;
+  let rows=null,request=0,layer=view.layer,failed=false;
+  if(issue.transport==='json'){
+    const share=document.createElement('button');
+    share.id='share';
+    share.textContent='Copy link';
+    share.title='Share date, hour, layer, selected station and comparison pins';
+    el('guideButton').before(share);
+    share.onclick=async()=>{
+      pause();
+      const url=new URL(location.pathname,location.origin);
+      url.search=new URLSearchParams({date:date.value,hour:hour.value,layer});
+      if(selected)url.searchParams.set('station',selected.id);
+      if(pins.size)url.searchParams.set('pins',[...pins].map(p=>p.id).join(','));
+      try{
+        await navigator.clipboard.writeText(url.href);
+        share.textContent='Copied';
+        setTimeout(()=>{share.textContent='Copy link'},1800);
+      }catch{window.prompt('Copy this forecast link',url.href)}
+    };
+  }
+  const notices=[];
+  if(dates.at(-1)<today)notices.push('Forecast period ended '+dates.at(-1)+'. Historical replay only.');
+  if(params.has('date')&&!view.date)notices.push('Linked date unavailable. Showing '+date.value+'.');
+  if(notices.length){
+    const banner=document.createElement('div');
+    banner.id='dateNotice';
+    banner.setAttribute('role','status');
+    banner.textContent=notices.join(' ');
+    el('forecastControls').after(banner);
+    date.addEventListener('change',()=>{
+      if(dates.at(-1)<today)banner.textContent=notices[0];
+      else banner.remove();
+    },{once:true});
+  }
   const cache=new Map();
   const lookup=id=>rows?.[24*index.get(id)+Number(hour.value)];
   const values=new Map();
@@ -344,19 +392,30 @@ function startForecast(){
     if(selected)detail(selected);
     map.invalidateSize();
   }
-  async function loadDay(){
-    pause();
-    const token=++request, day=date.value;
-    document.title='Loading forecast';
-    failed=false;rows=cache.get(day);draw();
-    if(rows){document.title='NYC Subway Demand · Forecast ready';return;}
+  async function readDay(day){
+    if(issue.transport==='json'){
+      const response=await fetch(issue.folder+'/'+day+'.json');
+      if(!response.ok)throw Error('Forecast request failed: '+response.status);
+      return response.text();
+    }
+    // file:// previews cannot fetch sibling files. Only local builds use wrappers.
     const script=document.createElement('script');
     try{
       await new Promise((resolve,reject)=>{
         script.onload=resolve;script.onerror=reject;
         script.src=issue.folder+'/'+day+'.js';document.head.append(script);
       });
-      const raw=script.payload;
+      return script.payload;
+    }finally{script.remove()}
+  }
+  async function loadDay(){
+    pause();
+    const token=++request, day=date.value;
+    document.title='Loading forecast';
+    failed=false;rows=cache.get(day);draw();
+    if(rows){document.title='NYC Subway Demand · Forecast ready';return;}
+    try{
+      const raw=await readDay(day);
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
       const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
       if(hash!==issue.days[day].sha256)throw Error('Day checksum mismatch');
@@ -369,7 +428,7 @@ function startForecast(){
     }catch(error){
       if(token!==request)return;
       failed=true;console.error(error);
-    }finally{script.remove()}
+    }
     draw();
     document.title=failed?'Forecast unavailable':'NYC Subway Demand · Forecast ready';
   }
@@ -380,7 +439,10 @@ function startForecast(){
   hour.onchange=()=>selectHour(hour.value);date.onchange=loadDay;
   el('previous').onclick=()=>selectHour(+hour.value-1);
   el('next').onclick=()=>selectHour(+hour.value+1);
-  map.invalidateSize();refresh();loadDay();
+  for(const id of view.pins)pins.add(stations.get(id));
+  map.invalidateSize();refresh();
+  if(view.station)choose(stations.get(view.station));
+  loadDay();
 }
-if(typeof module!=='undefined')module.exports={volume,marker,calendarMonth,networkVolume};
+if(typeof module!=='undefined')module.exports={volume,marker,calendarMonth,networkVolume,sharedView};
 else startForecast();

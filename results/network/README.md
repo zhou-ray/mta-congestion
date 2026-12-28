@@ -83,3 +83,25 @@ Rebuild both geography and forecast assets before testing. Keep the generated ar
 The local geography bundle fell from 8,974,291 to 5,755,825 bytes (35.9%) after storing street coordinates as integer offsets. All 273,028 decoded points matched the previous five-decimal coordinates within 1e-10 degrees. The generated files are uncompressed here. This measures network.js alone.
 
 On the development machine the median time from navigation to the Forecast ready title changed from 383 to 359 ms. Five local file navigations per version used one headless Chrome session per version, a 1280 × 860 window and a document mutation observer reading performance.now(). This checks local initialization and excludes any claim about hosted latency or final paint.
+
+## Sprint 16A · Static dashboard staging
+
+The existing planner still owns the public URL and its scheduled refresh. Staging reads the most recent verified private issue without running ingestion, inference or a deployment. Use the pinned [geography inputs and geometry dependencies](../geography/README.md) and an existing local issue. From the repository root run
+
+    PYTHONPATH=data/cache/geo/lib python -m scripts.stage_dashboard
+
+Serve **only the printed release directory** on loopback for review. Replace RELEASE_ID below with the directory name from the command.
+
+    python -m http.server 8000 --bind 127.0.0.1 --directory data/cache/dashboard-releases/RELEASE_ID
+
+Open http://127.0.0.1:8000/ in a browser. The hosted build needs HTTPS or localhost for browser checksums. For direct file opening use the separate Sprint 15 preview. Copy link is available in the hosted build. It records station ID, up to three pins, New York date and hour, and layer. Links resolve against the release currently served and do not freeze forecasts. A missing linked date displays a fallback notice. An expired archive displays a historical replay warning.
+
+The staging builder verifies the issue and pinned geography inputs, rebuilds the map, and writes a new content-addressed directory. A repeat build checks the existing release before returning it. Serve index.html with revalidation. Its nine versioned assets and issue-specific JSON paths are suitable for immutable caching. A fresh page requests a single day. The browser verifies its hash before parsing. Keep earlier assets available for open tabs during any future rollout.
+
+The initial December 27 issue produced 100 files totaling 30,129,725 bytes before HTTP compression. The package deliberately includes rounded forecasts and historical references for 90 dates. It excludes the model, private archive, source extracts, scores, credentials and JavaScript day wrappers. Review the data release and hosting permissions before making the bundle public. Never serve the repository or the cache parent as a web root.
+
+### Release checks
+
+- Run the full test suite. Build twice and confirm both runs report the same path.
+- Test a subdirectory mount, open a copied link with two pins, change the date and verify that only the selected JSON day loads. Try a date outside the archive and verify the warning.
+- Keep the existing public planner available until the new URL, refresh job, model provisioning, stale-data policy and rollback have been verified. The GitHub Pages source at this stage is the main branch root. No automated publication is installed for this new dashboard.

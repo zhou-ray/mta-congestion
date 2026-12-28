@@ -125,3 +125,10 @@ section{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns
   #backToMap{display:block;margin:6px auto;color:#006960;border:0;font-size:13px}
 }
 @media(max-width:360px){header strong{font-size:15px}#findStation{padding:6px;font-size:12px}}
+#share{background:#204358;border-color:#527182;color:white;font-size:13px;padding:7px 10px;white-space:nowrap}
+#dateNotice{padding:7px 16px;background:#fff2d8;color:#704407;font-size:13px}
+@media(max-width:480px){
+  header:has(#share){padding:0 8px;gap:5px}
+  header:has(#share) strong{font-size:15px;line-height:1.05}
+  #share,#findStation{padding:7px 5px;font-size:12px}
+}
