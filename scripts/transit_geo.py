@@ -23,6 +23,7 @@ SOURCES = {
         "&$where=boroughcode%20in%20(%271%27,%272%27,%273%27,%274%27)"
         "%20and%20rw_type%20in%20(%271%27,%272%27,%273%27)&$order=objectid&$limit=200000"
     ),
+    "counties.zip": "https://www2.census.gov/geo/tiger/GENZ2023/kml/cb_2023_us_county_500k.zip",
     "nta.json": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500",
     "bridge.js": "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js",
     "routes.zip": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_supplemented.zip",
@@ -76,6 +77,32 @@ def services(row):
 def feature(geom, **props):
     from shapely.geometry import mapping
     return dict(type="Feature",properties=props,geometry=mapping(geom))
+
+
+def surrounding_land(areas):
+    """Dissolve regional boundaries while retaining NYC's more detailed shoreline."""
+    import xml.etree.ElementTree as ET
+    from shapely import box, union_all
+    from shapely.geometry import Polygon
+
+    extent = box(-76.5, 39.5, -71.3, 42)
+    city = union_all([g for a, g in areas if a["boroname"] != "Staten Island"])
+    parts = [g for a, g in areas if a["boroname"] == "Staten Island"]
+    with zipfile.ZipFile(ROOT/"counties.zip") as archive:
+        kml = archive.read("cb_2023_us_county_500k.kml")
+    for county in ET.fromstring(kml).iterfind(".//{*}Placemark"):
+        code = county.findtext(".//{*}SimpleData[@name='GEOID']")
+        if code[:2] not in {"09", "10", "25", "34", "36", "42", "44"}:
+            continue
+        if code in {"36005", "36047", "36061", "36081", "36085"}:
+            continue
+        for polygon in county.iterfind(".//{*}Polygon"):
+            rings = [[tuple(map(float, xy.split(",")[:2])) for xy in ring.text.split()]
+                     for ring in polygon.iterfind(".//{*}coordinates")]
+            land = Polygon(rings[0], rings[1:])
+            if extent.intersects(land):
+                parts.append(land.buffer(0).intersection(extent))
+    return feature(union_all(parts).difference(city).simplify(.00025))
 
 
 def street_layer(records):
@@ -204,7 +231,7 @@ def build():
         p["aliases"] = aliases(ref[p["id"]])
     parks = park_layer(read("parks.json")["features"])
     print("Park levels",Counter(p["level"] for p in parks))
-    return dict(land=land,streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
+    return dict(land=land,surroundings=surrounding_land(areas),streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 
 if __name__=="__main__":

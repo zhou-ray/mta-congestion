@@ -29,8 +29,12 @@ const el=id=>document.getElementById(id), esc=s=>s.replaceAll('&','&amp;').repla
 const map=L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:0.25,maxZoom:16}).setView([40.745,-73.94],11);
 L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix('Leaflet');
-map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning · NYC Parks · NYC OTI streets');
+map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning · NYC Parks · NYC OTI streets · US Census');
 L.geoJSON(network.land,{interactive:false,style:{stroke:false,fillColor:'#f6f5ee',fillOpacity:1}}).addTo(map);
+// Blank neighboring land sits above both street layers and below transit.
+map.createPane('surroundings').style.zIndex=418;
+L.geoJSON(network.surroundings,{pane:'surroundings',interactive:false,
+ style:{stroke:false,fillColor:'#f6f5ee',fillOpacity:1}}).addTo(map);
 // Keep park polygons under the route network even when layers are toggled.
 map.createPane('parks').style.zIndex=410;
 map.createPane('routes').style.zIndex=420;

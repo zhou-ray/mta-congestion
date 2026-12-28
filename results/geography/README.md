@@ -41,3 +41,7 @@ The offline map uses [NYC Street Centerline](https://data.cityofnewyork.us/d/ink
 Run `python -m scripts.transit_geo --fetch` and rebuild the forecast to install the pinned Leaflet bridge. The default view stays local. **Online streets** requests the [OpenFreeMap](https://openfreemap.org/) Positron style, fonts and tiles for the visible area using MapLibre GL JS and WebGL 2. No account or key is needed. The provider can see the requested map area. Remote data and styling can change independently of the pinned offline snapshot.
 
 Compare the two views at the same zoom using **Offline streets**. Check street names near Bryant Park, park labels around Central Park, route filtering and station selection. Cancel during loading or disconnect to check local fallback. A failed request or a 15-second initial timeout restores local geography.
+
+### Surrounding land
+
+The map uses NYC planning boundaries for Staten Island and [2023 Census cartographic county boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2023.html) at 1:500,000 for neighboring land. The build dissolves county borders and clips the result to a regional rectangle. The plain background provides approximate shoreline context only. It adds no stations or forecast coverage.
