@@ -10,10 +10,20 @@ class TransitGeoTests(unittest.TestCase):
         from scripts.transit_geo import street_layer
         geom = {"coordinates": [[[-74, 40.7], [-73.97, 40.71]]]}
         local, wide = street_layer([dict(the_geom=geom, streetwidth=w) for w in (30, 54, 55)])
-        self.assertEqual(len(local["lines"]), 2)
+        self.assertEqual(local["offsets"], [[0, 0, 1000, 3000]] * 2)
         self.assertFalse(local["wide"])
         self.assertTrue(wide["wide"])
         self.assertEqual(local["bounds"], [[40.7, -74], [40.71, -73.97]])
+
+    def test_street_offsets_roundtrip(self):
+        from scripts.transit_geo import street_layer
+        path = [[-73.98403, 40.75419], [-73.98431, 40.75487], [-73.98391, 40.75402]]
+        group, = street_layer([{"the_geom":{"coordinates":[path]}}])
+        south, west = group["bounds"][0]
+        coords = group["offsets"][0]
+        decoded = [[round(west+x/1e5, 5), round(south+y/1e5, 5)]
+                   for y, x in zip(coords[::2], coords[1::2])]
+        self.assertEqual(decoded, path)
 
     def test_park_detail_levels(self):
         from scripts.transit_geo import park_level

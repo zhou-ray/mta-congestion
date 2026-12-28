@@ -109,3 +109,19 @@ section{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns
   #calendar .row{justify-content:space-between}
   #search{scroll-margin-top:4px}
 }
+#guideButton{border-radius:50%;width:30px;height:30px;padding:0;border-color:#84b9bc;color:#b5ede4;background:transparent;font-weight:bold}
+#guideButton:hover{background:#204358}
+#guide{width:min(440px,94vw);max-height:86dvh;overflow:auto;padding:20px;border:0;border-radius:14px;color:#142c3e}
+#guide::backdrop{background:#10263a50}
+#guide form button{font-size:22px;padding:2px 9px}
+#guide p{font-size:14px;margin:6px 0}
+#guide h2{margin-bottom:4px}
+#backToMap{display:none}
+@media(max-width:760px){
+  #findStation{flex:none}
+  #guideButton{flex:none}
+  header{gap:6px}
+  #timeline{scroll-margin-top:10px}
+  #backToMap{display:block;margin:6px auto;color:#006960;border:0;font-size:13px}
+}
+@media(max-width:360px){header strong{font-size:15px}#findStation{padding:6px;font-size:12px}}

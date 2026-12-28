@@ -14,6 +14,11 @@ main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}asi
 #close{flex:none;font-size:22px;width:38px;height:38px;padding:0}
 #detail h1{min-width:0;overflow-wrap:anywhere}
 .local-view .area{display:none}
+#suggestions{border:1px solid #d9e1e5;border-radius:9px;max-height:36vh;overflow:auto;margin-top:4px}
+#suggestions [role=option]{padding:9px;cursor:pointer;border-bottom:1px solid #eef2f4}
+#suggestions [role=option]:hover,#suggestions [aria-selected=true]{background:#dcf4ef}
+#suggestions .badges{display:inline-flex;vertical-align:middle;margin:0}
+#suggestions small{display:block}
 </style>
 <header><strong>NYC Subway Demand</strong><span>NETWORK STUDY</span></header>
 <main><aside><input id="search" type="search" placeholder="Station, landmark or neighborhood" aria-label="Search stations">
@@ -77,9 +82,12 @@ const StreetGrid=L.GridLayer.extend({
    ctx.beginPath();
    for(const group of visible){
     if(group.wide!==wide)continue;
-    for(const line of group.lines){
-     for(let i=0;i<line.length;i++){
-      const point=map.project(line[i],z).subtract(origin);
+    const [south,west]=group.bounds[0];
+    // Older local builds stored point pairs directly. Accept both during upgrades.
+    for(const line of group.offsets||group.lines){
+     for(let i=0;i<line.length;i+=group.offsets?2:1){
+      const ll=group.offsets?[south+line[i]/1e5,west+line[i+1]/1e5]:line[i];
+      const point=map.project(ll,z).subtract(origin);
       if(i===0)ctx.moveTo(point.x,point.y);
       else ctx.lineTo(point.x,point.y);
      }
@@ -201,6 +209,7 @@ const hubs=destinations.map(g=>{
 });
 const items=[...points,...hubs];
 const pins=new Set();
+let addingPin=false;
 const title=p=>p.avenue?'Penn · '+p.avenue:p.name;
 const pinName=p=>points.some(q=>q!==p&&q.name===p.name)?
  title(p)+' · '+p.routes.map(r=>shuttle[r]?shuttle[r]+' shuttle':r).join('/')+' · '+p.borough:title(p);
@@ -216,6 +225,7 @@ document.addEventListener('click',e=>{
  const id=e.target.dataset.pin;
  if(!id)return;
  const item=items.find(p=>p.id===id);
+ if(addingPin)setAddingPin(false);
  if(pins.has(item))pins.delete(item);else if(pins.size<3)pins.add(item);
  drawPins();if(selected)detail(selected);
  if(demand && pins.has(item))el('pins').scrollIntoView({block:'nearest'});
@@ -283,14 +293,19 @@ function deselect(){
 }
 map.on('click',deselect);
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&addingPin){setAddingPin(false);return}
  if(e.key==='Escape'&&selected){e.preventDefault();deselect()}
 });
 function choose(p){
- if(selected===p)return deselect();
+ closeSuggestions();
+ if(addingPin){
+  setAddingPin(false);
+  if(pins.size<3)pins.add(p);
+ }else if(selected===p)return deselect();
  selected=p;detail(p);style();
  if(demand){demand.compare();document.querySelector('aside').scrollTop=0}
  map.setView(p.ll,p.ids?15:14,{animate:false});
- if(innerWidth<=760)document.querySelector(demand?'#forecastControls':'section').scrollIntoView();
+ if(innerWidth<=760)document.querySelector(demand?'#timeline':'section').scrollIntoView({block:'start'});
 }
 function normalize(text){
  return text.toLowerCase().replace(/(\d+)(st|nd|rd|th)\b/g,'$1')
@@ -305,8 +320,13 @@ function searchStations(query){
  if(destination)return available.filter(p=>destination.ids.includes(p.id));
  const exact=available.filter(p=>[p.name,...p.aliases].some(a=>normalize(a)===q));
  if(exact.length)return exact;
- return available.filter(p=>[p.name,p.avenue,p.area,p.line,p.borough,...p.aliases]
-   .some(a=>(' '+normalize(a)).includes(' '+q)));
+ const hasWord=a=>(' '+normalize(a)).includes(' '+q);
+ const named=[],nearby=[];
+ for(const p of available){
+  if([p.name,p.avenue,...p.aliases].some(hasWord))named.push(p);
+  else if([p.area,p.line,p.borough].some(hasWord))nearby.push(p);
+ }
+ return named.concat(nearby);
 }
 const stationRenderer=L.svg({pane:'stations'});
 for(const p of items){
@@ -350,6 +370,9 @@ function refresh(fit=true,keep=false){
  const button=p=>'<button class="station" data-id="'+p.id+'">'+label(p)+'</button>';
  el('results').innerHTML=results.map(p=>button(p)+(p.members?
   '<details style="margin:0 0 14px 12px"><summary style="cursor:pointer;padding:6px">Station breakdown</summary>'+p.members.map(button).join('')+'</details>':'')).join('')||'<p>No matching stations. Try a shorter name.</p>';
+ if(el('services').parentElement.tagName==='DETAILS'){
+  el('services').parentElement.querySelector('summary').textContent=service?'Service filter · '+(shuttle[service]||service):'Filter by service';
+ }
  el('filter').textContent=service?(shuttle[service]?shuttle[service]+' shuttle':service+' train')+' · Daytime stops':'Daytime routes · Select a bullet to isolate a service.';
  for(const b of el('services').children)b.classList.toggle('active',b.dataset.service===service);
  style();
@@ -364,8 +387,79 @@ el('detail').onclick=el('results').onclick=e=>{
 el('services').innerHTML=Object.keys(network.palette).sort((a,b)=>Number(!!shuttle[a])-Number(!!shuttle[b])).map(k=>bullet(k,'button')).join('');
 el('services').onclick=e=>{const r=e.target.closest('button')?.dataset.service;if(r){service=service===r?'':r;el('search').value='';refresh()}};
 el('show').onchange=e=>{if(e.target.checked)lineLayer.addTo(map);else lineLayer.remove();focusLines()};
-el('search').oninput=()=>refresh();
-el('reset').onclick=()=>{service='';el('search').value='';refresh()};
+const search=el('search');
+const originalHint=search.placeholder;
+search.insertAdjacentHTML('afterend','<div id="suggestions" role="listbox" aria-label="Station matches" hidden></div>');
+const suggestions=el('suggestions');
+search.setAttribute('role','combobox');
+search.setAttribute('aria-controls','suggestions');
+search.setAttribute('aria-autocomplete','list');
+search.autocomplete='off';
+let choices=[],activeChoice=-1;
+function closeSuggestions(){
+ suggestions.hidden=true;
+ search.setAttribute('aria-expanded','false');
+ search.removeAttribute('aria-activedescendant');
+ activeChoice=-1;
+}
+function setAddingPin(on){
+ addingPin=on;
+ search.setAttribute('aria-label',on?'Choose a station to compare':'Search stations');
+ search.placeholder=on?'Choose a station to compare':originalHint;
+ if(on){
+  service='';
+  search.value='';
+  refresh(false);
+  search.focus({preventScroll:true});
+  search.scrollIntoView({block:'nearest'});
+ }
+ if(el('addStation'))el('addStation').textContent=on?'Cancel adding station':'+ Add a station';
+}
+function showSuggestions(){
+ closeSuggestions();
+ if(!search.value.trim())return;
+ choices=(service?matches:rollup(matches,hubs)).filter(p=>!addingPin||!pins.has(p)).slice(0,6);
+ if(!choices.length){
+  if(addingPin && matches.length)el('notice').textContent='Already pinned. Try another station.';
+  return;
+ }
+ suggestions.innerHTML=choices.map((p,i)=>`<div role="option" id="choice-${i}" data-choice="${i}" aria-selected="false">
+  <b>${esc(title(p))}</b> ${badges(p)}<small>${esc(p.ids?p.borough:locationText(p))}</small></div>`).join('');
+ suggestions.scrollTop=0;
+ suggestions.hidden=false;
+ search.setAttribute('aria-expanded','true');
+}
+function acceptChoice(p){
+ search.blur();
+ choose(p);
+}
+suggestions.onmousedown=e=>e.preventDefault();
+suggestions.onclick=e=>{
+ const option=e.target.closest('[data-choice]');
+ if(option)acceptChoice(choices[option.dataset.choice]);
+};
+search.oninput=()=>{refresh();showSuggestions()};
+search.onfocus=showSuggestions;
+search.onblur=closeSuggestions;
+search.onkeydown=e=>{
+ if(e.isComposing)return;
+ if(e.key==='Escape'&&!suggestions.hidden){
+  e.preventDefault();e.stopPropagation();closeSuggestions();return;
+ }
+ if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+ if(suggestions.hidden)showSuggestions();
+ if(suggestions.hidden)return;
+ e.preventDefault();
+ if(e.key==='Enter')return acceptChoice(choices[Math.max(0,activeChoice)]);
+ activeChoice=e.key==='ArrowDown'?(activeChoice+1)%choices.length:
+  activeChoice<=0?choices.length-1:activeChoice-1;
+ for(const [i,option] of [...suggestions.children].entries())option.setAttribute('aria-selected',i===activeChoice);
+ const option=suggestions.children[activeChoice];
+ search.setAttribute('aria-activedescendant',option.id);
+ option.scrollIntoView({block:'nearest'});
+};
+closeSuggestions();
+el('reset').onclick=()=>{closeSuggestions();setAddingPin(false);service='';el('search').value='';refresh()};
 for(const [id,hub] of [['group',hubs[0]],['wtc',hubs[1]]]){
  el(id).onclick=()=>{service='';el('search').value=hub.name;refresh(false);choose(hub)};
 }

@@ -159,7 +159,11 @@ def street_layer(records):
             groups.setdefault(key, []).append(points)
     for (_, _, wide), lines in groups.items():
         ys, xs = zip(*(point for line in lines for point in line))
-        yield dict(wide=wide, bounds=[[min(ys), min(xs)], [max(ys), max(xs)]], lines=lines)
+        south, west = min(ys), min(xs)
+        # Interleaved latitude/longitude offsets retain the source's five decimals.
+        offsets = [[value for y, x in line for value in
+                    (round((y-south)*100000), round((x-west)*100000))] for line in lines]
+        yield dict(wide=wide, bounds=[[south, west], [max(ys), max(xs)]], offsets=offsets)
 
 
 # NYC planimetric feature codes. Vacant land is not necessarily green space.

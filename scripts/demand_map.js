@@ -111,7 +111,7 @@ function startForecast(){
     </div>`);
   el('map').insertAdjacentHTML('afterend','<div id="legend"></div>');
   el('search').insertAdjacentHTML('beforebegin','<div id="context" role="status"></div>');
-  el('search').after(el('detail'),el('pins'));
+  el('suggestions').after(el('detail'),el('pins'));
   el('map').parentElement.insertAdjacentHTML('beforeend',`
     <div id="timeline">
       <div class="row"><button id="play" disabled>Play</button>
@@ -123,6 +123,8 @@ function startForecast(){
   viewport.id='viewport';
   el('map').before(viewport);
   viewport.append(el('map'),el('legend'));
+  el('timeline').insertAdjacentHTML('afterend','<button id="backToMap">↑ Back to map</button>');
+  el('backToMap').onclick=()=>el('forecastControls').scrollIntoView();
   const filters=document.createElement('details');
   filters.innerHTML='<summary>Filter by service</summary>';
   el('services').previousElementSibling.replaceWith(filters);
@@ -132,6 +134,22 @@ function startForecast(){
     el('search').focus({preventScroll:true});
     el('search').scrollIntoView({block:'start'});
   };
+  document.querySelector('header').insertAdjacentHTML('beforeend',`
+    <button id="guideButton" aria-haspopup="dialog" aria-label="How to read the forecast">?</button>
+    <dialog id="guide" aria-labelledby="guideTitle">
+      <form method="dialog" class="row"><strong id="guideTitle">Reading the forecast</strong>
+        <button aria-label="Close forecast guide">×</button></form>
+      <h2>Expected entries</h2>
+      <p>Estimated entries at a station during the selected New York hour. Larger, darker dots mean more entries. Train crowding and available seats aren’t measured.</p>
+      <h2>Vs. typical</h2>
+      <p>Compares expected entries with the station’s historical reference for that hour. A value of +20% means one fifth more entries than usual. Gray markers indicate unavailable data.</p>
+      <h2>Uncertainty</h2>
+      <p>The shaded band shows the station’s 90% prediction interval. The map shows its width in entries. Wider ranges mean less precise forecasts. Combined destinations have no shared interval.</p>
+      <h2>Compare stations</h2>
+      <p>Pin a station, then choose Add a station to compare up to three. Click or drag across the chart to change hours. Full network resets the map and filters while keeping pins.</p>
+    </dialog>`);
+  el('guideButton').onclick=()=>{pause();el('guide').showModal()};
+  el('guide').onkeydown=e=>e.stopPropagation();
   const dates=Object.keys(issue.days).sort(), date=el('date'), hour=el('hour');
   const index=new Map(issue.stations.map((p,i)=>[p.id,i]));
   if(index.size!==points.length||points.some(p=>!index.has(p.id)))throw Error('Station IDs differ');
@@ -208,10 +226,11 @@ function startForecast(){
         return networkView?networkVolume(p.ids,atHour):volume(p,atHour);
       })
     }));
+    if(!pins.size && addingPin)setAddingPin(false);
     panel.innerHTML=pins.size?`<h2>Compare stations · ${pins.size} / 3</h2>`+series.map(({p,color,name,day})=>
       `<button class="station" data-pin="${p.id}" style="border-left:4px solid ${color}" aria-label="Unpin ${name}">${name} ×
         <small>${counts(day[current])}</small></button>`).join('')+
-      (pins.size<3?'<button id="addStation">+ Add a station</button>':''):'';
+      (pins.size<3?'<button id="addStation">'+(addingPin?'Cancel adding station':'+ Add a station')+'</button>':''):'';
     el('chartTitle').innerHTML=series.length>1?'Station comparison':series[0].name;
     const single=series.length===1&&!relative;
     const interval=single&&!active[0].ids;
@@ -253,7 +272,7 @@ function startForecast(){
       <div class="ticks"><span>12 AM</span><span>4 AM</span><span>8 AM</span><span>Noon</span><span>4 PM</span><span>8 PM</span></div>`;
   }
   el('pins').addEventListener('click',e=>{
-    if(e.target.id==='addStation'){el('search').focus();el('search').select();el('search').scrollIntoView({block:'nearest'})}
+    if(e.target.id==='addStation'){pause();setAddingPin(!addingPin)}
   });
   el('plot').addEventListener('click',e=>{
     if(e.target.dataset.hour!==undefined)selectHour(e.target.dataset.hour);
@@ -265,6 +284,7 @@ function startForecast(){
     if(h!==+hour.value)selectHour(h);
   };
   demand={compare,summary,card,context,individual:()=>layer==='width',symbol:p=>marker(values.get(p.id),layer)};
+  el('search').addEventListener('focus',pause);
   const play=el('play');
   let timer=null;
   function pause(){

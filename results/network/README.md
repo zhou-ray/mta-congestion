@@ -66,3 +66,20 @@ The timeline below the map follows the current network filter, then the selected
 Expected entries use stepped size and color. Relative demand uses the signed percentage against the rolling reference. Uncertainty uses the width of the 90% range in entries. Scales stay fixed over time. Unsupported cells appear gray and are excluded from both sides of the comparison. The sidebar summarizes matching complexes, including all services at those complexes even when a specific route is selected. Subway demand measures station entries, not train occupancy.
 
 Penn and WTC sum the two members' expected and typical entries before display rounding. No group forecast appears if a member is missing. The uncertainty layer always maps individual complexes. Station selection and comparison pins persist across date, hour and layer changes. Pin up to three stations or destinations to compare hourly expected entries on a shared scale. Click the chart to set the map hour. Each pin shows expected and typical entries for that hour. Choose **vs. typical** to plot each pin’s percentage change from its own hourly reference around a dashed zero line. Missing hours and undefined percentages leave gaps. Expected entries and Uncertainty retain the entry-count chart. Play advances one New York hour every 0.75 seconds at 1× speed (also available at 0.5× and 2×), stopping at 11 PM. Press Play at 11 PM to restart at midnight on the same date. Choosing a date or hour, clicking the chart, or hiding the tab pauses playback.
+
+## Sprint 15C · Dashboard usability
+
+Search by station, route location, neighborhood or landmark. Names and aliases take priority over nearby matches. Use the arrow keys and Enter to pick a suggestion, or Escape to dismiss it. Pin a station and choose **Add a station** to pin the next selection directly. Click a pinned row to remove it. Full network clears the selection and filters but preserves comparisons. The header help button explains the forecast layers. On phones, Find a station and Back to map connect the map and sidebar.
+
+### Local verification
+
+Rebuild both geography and forecast assets before testing. Keep the generated archive and map files local.
+
+- Search for 86 St and navigate between same-name results. Confirm Times Square is first for “Times”.
+- Pin three destinations, remove one, cancel adding another, then reset the map. Verify the chart tracks remaining pins.
+- Open help during playback. Confirm playback pauses and Escape closes help. Change months in the calendar and check that pins persist. Verify missing hours leave gaps.
+- Check outer stations and zoom limits at 320, 390, 768 and desktop widths. Check mobile search, the comparison chart and return navigation.
+
+The local geography bundle fell from 8,974,291 to 5,755,825 bytes (35.9%) after storing street coordinates as integer offsets. All 273,028 decoded points matched the previous five-decimal coordinates within 1e-10 degrees. The generated files are uncompressed here. This measures network.js alone.
+
+On the development machine the median time from navigation to the Forecast ready title changed from 383 to 359 ms. Five local file navigations per version used one headless Chrome session per version, a 1280 × 860 window and a document mutation observer reading performance.now(). This checks local initialization and excludes any claim about hosted latency or final paint.
