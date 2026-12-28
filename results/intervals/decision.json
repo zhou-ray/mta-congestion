@@ -1,0 +1,19 @@
+{
+  "weeks": 47,
+  "intervals": {
+    "coverage": [
+      0.9080673516243097,
+      0.9232812844426503
+    ],
+    "score_delta": [
+      -180.5333521088967,
+      -149.31408080648222
+    ]
+  },
+  "checks": {
+    "coverage": true,
+    "score": true,
+    "segments": true
+  },
+  "trial": true
+}
