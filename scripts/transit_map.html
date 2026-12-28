@@ -31,10 +31,24 @@ L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix('Leaflet');
 map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning · NYC Parks · NYC OTI streets · US Census');
 L.geoJSON(network.land,{interactive:false,style:{stroke:false,fillColor:'#f6f5ee',fillOpacity:1}}).addTo(map);
-// Blank neighboring land sits above both street layers and below transit.
+// Use the same sparse regional context with either basemap.
 map.createPane('surroundings').style.zIndex=418;
 L.geoJSON(network.surroundings,{pane:'surroundings',interactive:false,
  style:{stroke:false,fillColor:'#f6f5ee',fillOpacity:1}}).addTo(map);
+const regionalRoads=L.geoJSON(network.regionalRoads,{pane:'surroundings',interactive:false,
+ style:{color:'#8d9da2',lineCap:'round'}}).addTo(map);
+function streetWidth(z){return Math.pow(z<13?1.75:1.22,z-13)}
+function streetOpacity(z){return .85*Math.min(1,Math.pow(1.65,z-13))}
+function styleRegionalRoads(){
+ const z=map.getZoom(), scale=Math.min(1.6,Math.pow(1.25,z-11));
+ regionalRoads.setStyle(f=>f.properties.fade
+  ? {color:'#adb6b8',weight:streetWidth(z),opacity:f.properties.fade*streetOpacity(z)}
+  : f.properties.primary
+  ? {weight:1.05*scale,opacity:.36}
+  : {weight:.8*scale,opacity:.29});
+}
+map.on('zoomend',styleRegionalRoads);
+styleRegionalRoads();
 // Keep park polygons under the route network even when layers are toggled.
 map.createPane('parks').style.zIndex=410;
 map.createPane('routes').style.zIndex=420;
@@ -67,8 +81,8 @@ const StreetGrid=L.GridLayer.extend({
     }
    }
    ctx.strokeStyle=wide?'#88969c':'#adb6b8';
-   ctx.lineWidth=(wide?1.55:1)*Math.pow(z<13?1.75:1.22,z-13);
-   ctx.globalAlpha=Math.min(.85,.85*Math.pow(1.65,z-13));
+   ctx.lineWidth=(wide?1.55:1)*streetWidth(z);
+   ctx.globalAlpha=streetOpacity(z);
    ctx.stroke();
   }
   return tile;

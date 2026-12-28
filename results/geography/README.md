@@ -26,7 +26,7 @@ Both engines drew identical input layers in local headless Chrome. Leaflet 1.9.4
 
 Run from the root with project dependencies. Shapely is optional for this build and isolated from the prediction workflow.
 
-    python -m pip install --no-deps --target data/cache/geo/lib shapely==2.1.2
+    python -m pip install --no-deps --target data/cache/geo/lib shapely==2.1.2 pyshp==2.3.1
     PYTHONPATH=data/cache/geo/lib python -m scripts.transit_geo --fetch
     python -m unittest discover -s tests
 
@@ -44,4 +44,4 @@ Compare the two views at the same zoom using **Offline streets**. Check street n
 
 ### Surrounding land
 
-The map uses NYC planning boundaries for Staten Island and [2023 Census cartographic county boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2023.html) at 1:500,000 for neighboring land. The build dissolves county borders and clips the result to a regional rectangle. The plain background provides approximate shoreline context only. It adds no stations or forecast coverage.
+The map uses NYC planning boundaries for Staten Island and [2023 Census cartographic county boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2023.html) at 1:500,000 for neighboring land. The build dissolves county borders and clips the result to a regional rectangle. The shoreline is approximate. Both basemaps show [2024 Census primary and secondary roads](https://www2.census.gov/geo/tiger/TIGER2024/PRISECROADS/) in neighboring parts of New York and New Jersey, with lighter strokes. [Local roads](https://www2.census.gov/geo/tiger/TIGER2024/ROADS/) fade over a narrow strip in Nassau and Westchester. It adds no stations or forecast coverage.

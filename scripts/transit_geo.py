@@ -23,6 +23,10 @@ SOURCES = {
         "&$where=boroughcode%20in%20(%271%27,%272%27,%273%27,%274%27)"
         "%20and%20rw_type%20in%20(%271%27,%272%27,%273%27)&$order=objectid&$limit=200000"
     ),
+    **{f"roads{state}.zip": f"https://www2.census.gov/geo/tiger/TIGER2024/PRISECROADS/tl_2024_{state}_prisecroads.zip"
+       for state in (34, 36)},
+    **{f"edge{county}.zip": f"https://www2.census.gov/geo/tiger/TIGER2024/ROADS/tl_2024_{county}_roads.zip"
+       for county in (36059, 36119)},
     "counties.zip": "https://www2.census.gov/geo/tiger/GENZ2023/kml/cb_2023_us_county_500k.zip",
     "nta.json": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=500",
     "bridge.js": "https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js",
@@ -79,14 +83,13 @@ def feature(geom, **props):
     return dict(type="Feature",properties=props,geometry=mapping(geom))
 
 
-def surrounding_land(areas):
+def surrounding_land(areas, city):
     """Dissolve regional boundaries while retaining NYC's more detailed shoreline."""
     import xml.etree.ElementTree as ET
     from shapely import box, union_all
     from shapely.geometry import Polygon
 
     extent = box(-76.5, 39.5, -71.3, 42)
-    city = union_all([g for a, g in areas if a["boroname"] != "Staten Island"])
     parts = [g for a, g in areas if a["boroname"] == "Staten Island"]
     with zipfile.ZipFile(ROOT/"counties.zip") as archive:
         kml = archive.read("cb_2023_us_county_500k.kml")
@@ -103,6 +106,40 @@ def surrounding_land(areas):
             if extent.intersects(land):
                 parts.append(land.buffer(0).intersection(extent))
     return feature(union_all(parts).difference(city).simplify(.00025))
+
+
+def regional_roads(city):
+    """Keep through roads outside the detailed NYC street layer, including crossings."""
+    import shapefile
+    from shapely import box, line_merge, union_all
+    from shapely.geometry import shape
+
+    extent = box(-74.85, 40.15, -72.95, 41.35)
+    groups = {"S1100": [], "S1200": []}
+    for state in (34, 36):
+        with shapefile.Reader(str(ROOT/f"roads{state}.zip")) as roads:
+            for row in roads.iterShapeRecords(bbox=extent.bounds):
+                groups[row.record.MTFCC].append(shape(row.shape))
+    # Fade local streets across the Queens and Bronx land borders.
+    from shapely import MultiLineString, get_parts
+    border = city.simplify(.0001)
+    bands = [[] for _ in range(5)]
+    for county, bounds in [(36059, (-73.81, 40.55, -73.67, 40.83)),
+                           (36119, (-73.95, 40.85, -73.74, 40.95))]:
+        with shapefile.Reader(str(ROOT/f"edge{county}.zip")) as roads:
+            for row in roads.iterShapeRecords(bbox=bounds):
+                if row.record.MTFCC != "S1400":
+                    continue
+                for line in get_parts(shape(row.shape)):
+                    band = int(border.distance(line.centroid)/.005)
+                    if band < len(bands):
+                        bands[band].append(line.simplify(.00005))
+    for i, lines in enumerate(bands):
+        yield feature(MultiLineString(lines), fade=1-i/len(bands))
+    for code, lines in groups.items():
+        # Dissolve duplicate route designations before drawing translucent strokes.
+        roads = union_all(lines).intersection(extent).difference(city)
+        yield feature(line_merge(roads).simplify(.00008), primary=code == "S1100")
 
 
 def street_layer(records):
@@ -217,6 +254,8 @@ def build():
     labels = {(p["name"],p["borough"],p["area"],p["avenue"],tuple(p["routes"])) for p in duplicates}
     if len(labels)!=len(duplicates):
         raise ValueError("Ambiguous labels remain")
+    from shapely import union_all
+    city = union_all([g for a, g in areas if a["boroname"] != "Staten Island"])
     land = [feature(g.simplify(.0002)) for a,g in areas if a["boroname"]!="Staten Island"]
     REPORT.mkdir(exist_ok=True,parents=True)
     with (REPORT/"duplicates.csv").open("w") as f:
@@ -231,7 +270,8 @@ def build():
         p["aliases"] = aliases(ref[p["id"]])
     parks = park_layer(read("parks.json")["features"])
     print("Park levels",Counter(p["level"] for p in parks))
-    return dict(land=land,surroundings=surrounding_land(areas),streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
+    return dict(land=land,surroundings=surrounding_land(areas, city),
+                regionalRoads=list(regional_roads(city)),streets=list(street_layer(read("streets.json"))),parks=parks,lines=lines,points=points,palette={k:palette[k] for k in sorted(used)})
 
 
 if __name__=="__main__":
