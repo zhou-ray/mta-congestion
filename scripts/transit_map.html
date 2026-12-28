@@ -26,7 +26,7 @@ main{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 62px)}asi
 <script src="leaflet.js"></script><script src="maplibre-gl.js"></script><script src="bridge.js"></script><script src="network.js"></script><script src="destinations.js"></script>
 <script>
 const el=id=>document.getElementById(id), esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const map=L.map('map',{preferCanvas:true,zoomControl:false,zoomSnap:0.25,maxZoom:16}).setView([40.745,-73.94],11);
+const map=L.map('map',{preferCanvas:true,maxBoundsViscosity:1,zoomControl:false,zoomSnap:0.25,maxZoom:16}).setView([40.745,-73.94],11);
 L.control.zoom({position:'topright'}).addTo(map);
 map.attributionControl.setPrefix('Leaflet');
 map.attributionControl.addAttribution('MTA service lines &amp; complexes · NYC Planning · NYC Parks · NYC OTI streets · US Census');
@@ -286,6 +286,14 @@ for(const p of items){
 }
 const networkBounds=L.latLngBounds(points.map(p=>p.ll));
 const fitOptions={padding:[35,50],maxZoom:14,animate:false};
+// Leave room past the outer stations, keeping wide overviews centered.
+function limitSidePan(){
+ const center=networkBounds.getCenter().lng;
+ const halfView=180*map.getSize().x/map.options.crs.scale(map.getZoom());
+ const span=Math.max(halfView,networkBounds.getEast()-center+.06);
+ map.setMaxBounds([[-85,center-span],[85,center+span]]);
+}
+map.on('zoomend',limitSidePan);
 function limitZoomOut(){
  const overview=map.getZoom()===map.getMinZoom();
  // getBoundsZoom clamps to the previous minimum unless we clear it first.
@@ -293,6 +301,7 @@ function limitZoomOut(){
  const padding=L.point(fitOptions.padding).multiplyBy(2);
  map.setMinZoom(Math.min(fitOptions.maxZoom,map.getBoundsZoom(networkBounds,false,padding)));
  if(overview)map.fitBounds(networkBounds,fitOptions);
+ limitSidePan();
 }
 map.on('resize',limitZoomOut);
 limitZoomOut();
