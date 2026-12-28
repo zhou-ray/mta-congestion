@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.entries import hourly
 from src.config import PROJECT_ROOT
 from src.features import STATION, TIME, ZONE
 from src.query import get_connection
@@ -16,14 +17,7 @@ MIN_SAMPLES = 20
 
 def observations(start, end, cutoffs, *, root=None):
     """Observed, unambiguous local hours only. End date is exclusive."""
-    with get_connection(root) as db:
-        frame = db.execute("""
-            SELECT station_complex_id, transit_timestamp, sum(ridership) AS entries
-            FROM ridership WHERE transit_timestamp >= ? AND transit_timestamp < ?
-            GROUP BY ALL
-        """, [start, end]).df()
-    valid = frame[TIME].dt.tz_localize(ZONE, ambiguous="NaT", nonexistent="NaT").notna()
-    frame = frame.loc[valid].copy()
+    frame = hourly(start, end, root)
     threshold = frame[STATION].map(cutoffs)
     if threshold.isna().any():
         raise ValueError("Station without a 2023 cutoff")

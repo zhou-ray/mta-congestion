@@ -12,6 +12,7 @@ from scripts.forecast import observations
 from scripts.operational import Data, IDS, WORK
 from scripts.operational_checks import shadow
 from scripts.update_planner import CACHE, NY, ROOT, refresh
+from src.entries import grid as entry_grid
 from src.features import STATION, TIME
 from src.writer import atomic_file
 
@@ -26,9 +27,7 @@ def history(end):
                          dict(zip(IDS, data.cuts[:, 0])), root=CACHE)
     if frame[TIME].dt.normalize().nunique() != 392:
         raise ValueError("Incomplete shadow history")
-    data.entries = np.full((392, len(IDS), 24), np.nan, dtype="float32")
-    data.entries[(frame[TIME]-data.start).dt.days, pd.Index(IDS).get_indexer(frame[STATION]),
-                 frame[TIME].dt.hour] = frame.entries
+    data.entries = entry_grid(frame, IDS, data.start, end + pd.Timedelta(days=1))
     return data
 
 

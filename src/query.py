@@ -15,7 +15,7 @@ def get_connection(root=None):
     return db
 
 
-def _query(sql, start, end, station_id=None, limit=None):
+def _query(sql, start, end, station_id=None, limit=None, root=None):
     conditions, params = [], []
     for predicate, value in [("transit_timestamp >= ?", start),
                              ("transit_timestamp < ?", end),
@@ -27,16 +27,16 @@ def _query(sql, start, end, station_id=None, limit=None):
     if limit is not None:
         sql += " LIMIT ?"
         params.append(limit)
-    with get_connection() as db:
+    with get_connection(root) as db:
         return db.execute(sql.format(where=where), params).df()
 
 
-def get_hourly_ridership(station_id=None, start=None, end=None):
+def get_hourly_ridership(station_id=None, start=None, end=None, *, root=None):
     return _query("""
         SELECT transit_timestamp, station_complex_id, sum(ridership) AS ridership
         FROM ridership {where}
         GROUP BY transit_timestamp, station_complex_id ORDER BY transit_timestamp
-    """, start, end, station_id)
+    """, start, end, station_id, root=root)
 
 
 def get_busiest_stations(start=None, end=None, limit=10):

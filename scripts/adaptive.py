@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.forecast import MIN_SAMPLES, observations
+from src.entries import grid as entry_grid
 from src.features import STATION, TIME, ZONE
 from src.model import load_bundle
 
@@ -29,11 +30,7 @@ def prepare(year):
         end = min(pd.Timestamp(y+1, 1, 1), pd.Timestamp("2026-12-17"))
         start = pd.Timestamp(y, 1, 1)
         df = observations(start.date(), end.date(), cuts)
-        data = np.full(((end-start).days, len(IDS), 24), np.nan, dtype="float32")
-        station = pd.Index(IDS).get_indexer(df[STATION])
-        if (station < 0).any():
-            raise ValueError("Unknown station")
-        data[(df[TIME]-start).dt.days, station, df[TIME].dt.hour] = df.entries
+        data = entry_grid(df, IDS, start, end)
         np.save(CACHE / f"{y}.npy", data)
         print(y, len(df), flush=True)
 
