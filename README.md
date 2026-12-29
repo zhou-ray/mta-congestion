@@ -6,6 +6,8 @@ Across 424 subway complexes, XGBoost corrections to a rolling mean reduced retro
 
 **[Explore the subway demand dashboard](https://zhou-ray.github.io/mta-congestion/dashboard/)**
 
+[![Production health](https://github.com/zhou-ray/mta-congestion/actions/workflows/monitor.yml/badge.svg?branch=main)](https://github.com/zhou-ray/mta-congestion/actions/workflows/monitor.yml) · [What the checks cover](results/network/README.md#production-health)
+
 Compare hourly station entries with typical demand and view prediction intervals for individual stations. Check the issue date and data cutoff in the dashboard. These independent forecasts estimate entries, not train occupancy. The historical planner refreshes separately.
 
 [Download the R6 model](https://github.com/zhou-ray/mta-congestion/releases/tag/model-r6) · [Browse forecast archives](https://github.com/zhou-ray/mta-congestion/releases) · [Inspect refresh runs](https://github.com/zhou-ray/mta-congestion/actions/workflows/refresh_demand.yml)

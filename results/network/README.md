@@ -146,3 +146,14 @@ Check desktop and mobile deep links, the forecast date selector, and a second da
 ### Rollback
 
 An assembly failure leaves the previous Pages deployment intact. For a broken new snapshot, restore the prior reviewed asset ID and digest via a normal commit, then dispatch the Pages workflow and run live verification. Keep prior approved assets available for this purpose. To withdraw the initial dashboard, return Pages to the original main branch root and restore the planner workflow's branch-build step. Verify the root and planner. This does not retract downloaded files.
+
+## Production health
+
+[Production health](https://github.com/zhou-ray/mta-congestion/actions/workflows/monitor.yml) runs daily at 03:23 UTC independently of the two refresh jobs. Open a run summary for its timestamp, refresh links, MTA lag, forecast cutoff, coverage and verification results. The badge shows the last run. Check the timestamp if monitoring itself may have stopped.
+
+- Monday and Thursday refreshes get until midnight UTC. The latest completed run for each workflow must succeed within the current window. A successful manual recovery counts.
+- The upstream observation and the active archive's last observed hour must be within 21 days. The issue must cover the latest due refresh and support at least 99% of eligible station-hours.
+- The job verifies the pinned ZIP, scoring arrays, calibration and model identifiers, daily grids, station order and all live dashboard files plus the landing page and planner. It checks the active issue only.
+- Failure turns the workflow red. Check the affected section, inspect the linked refresh logs, and rerun the affected workflow on main once the cause is resolved. For a stale source, check MTA availability before retrying. For a publication mismatch, check the pointer and redeploy Pages. Rerun Production health to confirm recovery.
+
+For a local check use an up-to-date main checkout, the project Python dependencies and authenticated GitHub CLI. Run `python -m scripts.monitor`. This check does not publish or modify forecasts.
