@@ -1,18 +1,32 @@
-# NYC Subway Demand Intelligence
+# NYC Subway Demand Forecasting
 
-[Forecast performance](https://zhou-ray.github.io/mta-congestion/performance/) · [Forecast data and reproduction guide](results/network/README.md) · [Prediction intervals](results/intervals/README.md) · [Hourly demand benchmark](results/demand/benchmark.md) · [Data readiness](results/demand/README.md) · [Evaluation protocol](results/demand/protocol.md)
+Compare hourly entry forecasts across **424 subway complexes** for the next **90 days**. The map shows expected entries, the difference from a typical hour and a 90% prediction interval. These estimates describe station traffic. They cannot tell you how full a train will be.
 
-Across 424 subway complexes, XGBoost corrections to a rolling mean reduced retrospective hourly entry MAE by 9.0% against the selected seasonal median under a simulated 14-day delay. The public planner below still uses historical frequencies.
-
-**[Explore the subway demand dashboard](https://zhou-ray.github.io/mta-congestion/dashboard/)**
+**[Open the forecast map](https://zhou-ray.github.io/mta-congestion/dashboard/)** · [Read the case study](CASE_STUDY.md) · [Check live accuracy](https://zhou-ray.github.io/mta-congestion/performance/)
 
 [![Production health](https://github.com/zhou-ray/mta-congestion/actions/workflows/monitor.yml/badge.svg?branch=main)](https://github.com/zhou-ray/mta-congestion/actions/workflows/monitor.yml) · [What the checks cover](results/network/README.md#production-health)
 
-Compare hourly station entries with typical demand and view prediction intervals for individual stations. Check the issue date and data cutoff in the dashboard. These independent forecasts estimate entries, not train occupancy. The historical planner refreshes separately.
+**Try it in a minute.** Search for Penn Station, choose a weekday at 8 AM New York time and pin a second station. Switch from **Expected entries** to **vs. typical**. The busiest station by volume may be having a quieter morning than usual. Check the issue date and data cutoff before interpreting the result.
+
+## Key findings
+
+| Question | Evidence |
+|---|---|
+| Did boosting help? | Direct XGBoost lost to a seasonal median. Predicting a correction to the mean reduced **retrospective MAE by 9.0%** versus that median in a 2026 replay with a simulated 14-day delay. [Six-model benchmark](results/demand/benchmark.md) |
+| Were the busiest hours reliable? | Calibrating by predicted volume and day type raised 90% interval coverage from **15.3% to 92.8%** in the highest predicted volume band. [Calibration study](results/intervals/README.md) |
+| Does the advantage persist in production? | [Prospective results](results/network/performance.md) compare archived forecasts with a seasonal **mean** on matched observations as the MTA publishes them. |
+
+## How it runs
+
+Python retrieves MTA data from Socrata. DuckDB aggregates monthly Parquet partitions. GitHub Actions refreshes inputs on Mondays and Thursdays, runs a frozen XGBoost model and publishes the verified site to GitHub Pages. A separate daily check verifies the public files and data freshness.
+
+[Reproduce the forecast](results/network/README.md) · [Evaluation protocol](results/demand/protocol.md) · [Data readiness](results/demand/README.md)
 
 [Download the R6 model](https://github.com/zhou-ray/mta-congestion/releases/tag/model-r6) · [Browse forecast archives](https://github.com/zhou-ray/mta-congestion/releases) · [Inspect refresh runs](https://github.com/zhou-ray/mta-congestion/actions/workflows/refresh_demand.yml)
 
 **See a surprising forecast?** [Open an issue](https://github.com/zhou-ray/mta-congestion/issues/new?template=forecast.md) with a dashboard link and what you observed. Contributions are welcome, especially reproducible comparisons with the seasonal baseline. Please leave credentials and raw data out of issues and pull requests.
+
+## Historical tools
 
 **[Plan a departure](https://zhou-ray.github.io/mta-congestion/) · [Explore station demand](https://zhou-ray.github.io/mta-congestion/visualizations/map.html) · [Replay a week](https://zhou-ray.github.io/mta-congestion/visualizations/animation.html)**
 
@@ -20,7 +34,9 @@ Pick a station and a New York departure hour. The planner shows how often that h
 
 ![High-demand share by weekday and New York hour in 2024](visualizations/1_congestion_heatmap.png)
 
-## Why the planner and model differ
+<details>
+<summary>Why the historical planner and the forecasting model differ</summary>
+
 
 The MTA publishes hourly ridership in weekly batches. A two-hour model using recent entries would need information unavailable at departure time. The public planner uses historical frequencies and requires at least 20 comparable observations. The [scheduled refresh](DATA.md#planner-refresh) checks the feed twice a week and rolls the 90-day calendar forward. The 364-day reference window advances with the latest complete New York day in the feed. The research model stays frozen. Holidays and disruptions can change conditions.
 
@@ -37,6 +53,8 @@ The experiments use different inputs and evaluation windows. The classifier over
 On **3,104,525 matched predictions** in 2026, the 2025 planner had a Brier score of 0.05846 versus 0.06102 for isotonic-calibrated XGBoost (lower is better). The paired interval for the difference includes zero. XGBoost had slightly higher average precision but required recent counts unavailable in the weekly feed. See the [matched benchmark, calibration and holiday analysis](results/benchmark/README.md).
 
 A [separate experiment with delayed inputs](results/operational/README.md) compared six approaches against the current rolling planner. With a simulated 14-day delay, calibrated boosted corrections reduced Brier score by 10.4% but suggested changing departure nearly twice as often. The public planner still uses rolling frequencies.
+
+</details>
 
 ## Data and engineering
 
