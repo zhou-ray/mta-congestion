@@ -36,6 +36,16 @@ def validated(bundle):
 def sha(blob):
     return hashlib.sha256(blob).hexdigest()
 
+def publish_report():
+    path = 'contents/results/network/performance.md'
+    content = Path('data/prospective/volume-v1/performance.md').read_bytes()
+    prior = api(path)
+    if base64.b64decode(prior['content']) != content:
+        api(path, '-X', 'PUT', '-f', 'sha='+prior['sha'],
+            '-f', 'content='+base64.b64encode(content).decode(),
+            '-f', 'message=Update prospective forecast performance')
+
+
 def main():
     bundle, = Path('.').glob('dashboard-????????.zip')
     day = bundle.stem[10:]
@@ -55,6 +65,7 @@ def main():
     if validated(remote) != files:
         raise ValueError('Remote dashboard differs')
     pointer = dict(asset_id=asset['id'],sha256=sha(remote.read_bytes()))
+    publish_report()
     if current != pointer:
         content = base64.b64encode((json.dumps(pointer,indent=2)+'\n').encode()).decode()
         api(POINTER,'-X','PUT','-f','sha='+prior['sha'],'-f','content='+content,

@@ -12,6 +12,7 @@ import pandas as pd
 from xgboost import XGBRegressor
 
 from scripts.fit_volume import predict
+from scripts.prospective import Report
 from scripts.update_planner import CACHE, NY, ROOT, check_feed, refresh
 from scripts.volume import CACHE as MODELS, IDS, META, features
 from scripts.volume_intervals import HERE, bounds, measures
@@ -135,7 +136,7 @@ def verify(folder):
     return info
 
 
-def score_issue(folder, entries, end):
+def score_issue(folder, entries, end, report=None):
     """Recompute matched outcomes only for days reported in the current snapshot."""
     info = json.loads((folder/"manifest.json").read_bytes())
     first = pd.Timestamp(info["first"])
@@ -157,23 +158,36 @@ def score_issue(folder, entries, end):
     actual = entries[i:i+n]
     observed = np.isfinite(actual) & np.isfinite(values[...,0])
     if not observed.any():
+        if report is not None:
+            report.seen.update(dates[:n])
         return None
     y = actual[observed].astype(float)
     p, typical, lo, hi, _, _ = values[observed].astype(float).T
     hit, _, _, width, score = measures(y, lo, hi)
+    if report is not None:
+        if (folder.name != str((first-pd.Timedelta(days=1)).date()) or
+                datetime.fromisoformat(info["issued"]).astimezone(NY).date().isoformat() != folder.name):
+            raise ValueError("Unexpected issue date")
+        validate(values, np.isfinite(values[..., 0]))
+        report.add(folder.name, dates[:n], observed, y, p, typical, hit, width,
+                   META.loc[IDS, "borough"].to_numpy())
     error = abs(p-y)
     return dict(issue=folder.name, through=str(dates[n-1].date()), days=n, rows=len(y),
-                mae=error.mean(), typical_mae=abs(typical-y).mean(),
+                mae=error.mean(), typical_wape=abs(typical-y).sum()/y.sum() if y.sum() else None,
+                typical_mae=abs(typical-y).mean(),
                 wape=error.sum()/y.sum() if y.sum() else None,
                 coverage=hit.mean(), width=width.mean(), interval_score=score.mean())
 
 
 def update_scores(entries, end):
-    for folder in sorted(ARCHIVE.glob("????-??-??")):
-        result = score_issue(folder, entries, end)
+    report = Report()
+    for folder in sorted(ARCHIVE.glob("????-??-??"), reverse=True):
+        result = score_issue(folder, entries, end, report)
         if result:
             with atomic_file(ARCHIVE/"scores"/f"{folder.name}.json") as tmp:
                 tmp.write_bytes(encode(result))
+    with atomic_file(ARCHIVE/"performance.md") as tmp:
+        tmp.write_text(report.markdown(end.date()))
 
 
 def run():
