@@ -39,7 +39,7 @@ function calendarMonth(month,available){
   });
 }
 
-function setupCalendar(date,dates,today,pause){
+function setupCalendar(date,dates,today,pause,initial){
   const available=new Set(dates);
   const months=[...new Set(dates.map(d=>d.slice(0,7)))];
   const dialog=el('calendar');
@@ -62,7 +62,13 @@ function setupCalendar(date,dates,today,pause){
       `<button data-day="${day}" style="grid-column:${column}" aria-label="${label(day)}"
         aria-pressed="${day===date.value}" ${enabled?'':'disabled'}>${Number(day.slice(-2))}</button>`).join('');
   }
-  pick(dates.find(d=>d>=today)||dates[0]);
+  const tomorrow=new Date(today+'T12:00Z');
+  tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+  for(const [id,day] of [['today',today],['tomorrow',tomorrow.toISOString().slice(0,10)]]){
+    el(id).dataset.day=day;
+    el(id).hidden=!available.has(day);
+  }
+  pick(initial||dates.find(d=>d>=today)||dates[0]);
   date.onclick=()=>{
     pause();
     render(months.indexOf(date.value.slice(0,7)));
@@ -74,6 +80,7 @@ function setupCalendar(date,dates,today,pause){
     const day=e.target.dataset.day;
     if(!available.has(day))return;
     dialog.close();
+    if(day===date.value)return;
     pick(day);
     date.dispatchEvent(new Event('change'));
   };
@@ -112,7 +119,8 @@ function startForecast(){
         <b id="month" aria-live="polite"></b><button id="forwardMonth" aria-label="Next month">›</button></div>
         <div class="week">${'Sun Mon Tue Wed Thu Fri Sat'.split(' ').map(d=>'<small>'+d+'</small>').join('')}</div>
         <div id="days"></div>
-        <div class="row"><small>Available dates in New York</small><button id="closeCalendar">Close</button></div>
+        <div class="row"><button id="today">Today</button><button id="tomorrow">Tomorrow</button><button id="closeCalendar">Close</button></div>
+      <small>New York time</small>
       </dialog>
       <button id="previous" aria-label="Previous hour">‹</button>
       <select id="hour" aria-label="New York hour"></select>
@@ -173,7 +181,7 @@ function startForecast(){
   const params=new URLSearchParams(location.search);
   const stations=new Map(items.map(p=>[p.id,p]));
   const view=sharedView(params,dates,stations);
-  setupCalendar(date,dates,view.date||today,pause);
+  setupCalendar(date,dates,today,pause,view.date);
   for(let h=0;h<24;h++)hour.add(new Option(time(h),h));
   hour.value=view.hour;
   let rows=null,request=0,layer=view.layer,failed=false;
@@ -372,13 +380,15 @@ function startForecast(){
     play.disabled=!rows;
     values.clear();
     if(rows)for(const p of items)values.set(p.id,volume(p,lookup));
-    const spec=layers[layer];
-    for(const b of el('layers').children)b.setAttribute('aria-pressed',b.dataset.layer===layer);
-    el('legend').innerHTML='<b>'+({entries:'Entries',width:'90% range width',change:'Change from typical'})[layer]+'</b> '+
-      spec.labels.map((l,i)=>'<span><i style="background:'+spec.colors[i]+'"></i>'+l+'</span>').join('')+
-      '<span><i style="background:#566471;opacity:.38"></i>N/A</span>';
-    const replay=date.value<today?'Historical replay · ':'';
-    el('issueDate').textContent=replay+'New York time · Issued '+issue.issued.slice(0,10)+' · Data through '+issue.cutoff;
+    if(!hourOnly){
+      const spec=layers[layer];
+      for(const b of el('layers').children)b.setAttribute('aria-pressed',b.dataset.layer===layer);
+      el('legend').innerHTML='<b>'+({entries:'Entries',width:'90% range width',change:'Change from typical'})[layer]+'</b> '+
+        spec.labels.map((l,i)=>'<span><i style="background:'+spec.colors[i]+'"></i>'+l+'</span>').join('')+
+        '<span><i style="background:#566471;opacity:.38"></i>N/A</span>';
+      const replay=date.value<today?'Historical replay · ':'';
+      el('issueDate').textContent=replay+'New York time · Issued '+issue.issued.slice(0,10)+' · Data through '+issue.cutoff;
+    }
     el('previous').disabled=+hour.value===0;el('next').disabled=+hour.value===23;
     if(hourOnly){
       // An hour change leaves the search results, order and expanded groups intact.
@@ -397,11 +407,13 @@ function startForecast(){
     }
     if(hourOnly)compare(true);
     if(selected)detail(selected);
-    map.invalidateSize();
+    if(!hourOnly)map.invalidateSize();
   }
+  let pending;
   async function readDay(day){
     if(issue.transport==='json'){
-      const response=await fetch(issue.folder+'/'+day+'.json');
+      pending=new AbortController();
+      const response=await fetch(issue.folder+'/'+day+'.json',{signal:pending.signal});
       if(!response.ok)throw Error('Forecast request failed: '+response.status);
       return response.text();
     }
@@ -418,11 +430,14 @@ function startForecast(){
   async function loadDay(){
     pause();
     const token=++request, day=date.value;
+    pending?.abort();
+    pending=null;
     document.title='Loading forecast';
     failed=false;rows=cache.get(day);draw();
     if(rows){document.title='NYC Subway Demand · Forecast ready';return;}
     try{
       const raw=await readDay(day);
+      if(token!==request)return;
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
       const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
       if(hash!==issue.days[day].sha256)throw Error('Day checksum mismatch');
@@ -435,6 +450,8 @@ function startForecast(){
     }catch(error){
       if(token!==request)return;
       failed=true;console.error(error);
+    }finally{
+      if(token===request)pending=null;
     }
     draw();
     document.title=failed?'Forecast unavailable':'NYC Subway Demand · Forecast ready';
