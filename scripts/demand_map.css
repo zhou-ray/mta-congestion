@@ -132,3 +132,5 @@ section{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns
   header:has(#share) strong{font-size:15px;line-height:1.05}
   #share,#findStation{padding:7px 5px;font-size:12px}
 }
+
+#source a{display:inline-block;color:#006960;font-weight:650;text-underline-offset:2px}

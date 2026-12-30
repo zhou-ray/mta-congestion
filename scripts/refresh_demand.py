@@ -17,7 +17,9 @@ def assets():
     if net.digest(template) != 'b66f6ed011f067b128fd426e1a9a6263d16f2ff494bf25b506e267c3c215770e':
         raise ValueError('Unverified map template')
     with ZipFile(template) as z:
-        return {p[17:]: z.read(p) for p in z.namelist() if re.fullmatch('[a-f0-9]{16}-[^/]+', p)}
+        files = {p[17:]: z.read(p) for p in z.namelist() if re.fullmatch('[a-f0-9]{16}-[^/]+', p)}
+    files.update({name: (stage.SOURCE/name).read_bytes() for name in stage.APP})
+    return files
 
 def main():
     gh('download','model-r6','-p','R6.ubj','-D',str(net.MODELS))

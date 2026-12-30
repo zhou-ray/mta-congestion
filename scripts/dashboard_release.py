@@ -1,5 +1,6 @@
 """Install verified dashboard files locally, or compare them with GitHub Pages."""
 import argparse
+from scripts.performance import page
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -69,6 +70,8 @@ def assemble(bundle, dest, expected):
     with ZipFile(bundle) as archive:
         archive.extractall(dest/"dashboard")
     check(dest/"dashboard")
+    (dest/"performance").mkdir()
+    (dest/"performance/index.html").write_bytes(page())
     shutil.copyfile("index.html", dest/"index.html")
     shutil.copytree("visualizations", dest/"visualizations", ignore=shutil.ignore_patterns(".*"))
     print("Validated dashboard and copied existing planner and visualizations")
@@ -81,6 +84,8 @@ def verify_live(site=PUBLIC):
     for name in ("index.html","visualizations/forecast.html"):
         urls[name] = sha256(Path(name).read_bytes()).hexdigest()
 
+    urls["performance/"] = sha256(page()).hexdigest()
+
     def compare(name):
         url = BASE+("dashboard/" if name == "dashboard/index.html" else name)
         response = requests.get(url, timeout=30)
@@ -90,7 +95,7 @@ def verify_live(site=PUBLIC):
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(compare, urls))
-    print(f"Verified {len(files)} dashboard files, the landing page and the planner.")
+    print(f"Verified {len(files)} dashboard files, the landing page, performance page and planner.")
 
 
 if __name__ == "__main__":

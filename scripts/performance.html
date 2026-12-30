@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast performance · NYC Subway Demand</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f7;color:#112f42;font:16px/1.55 system-ui,sans-serif}
+header{background:#102b3d;color:white}
+nav,main{max-width:1040px;margin:auto;padding:0 24px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:64px}
+a{color:#006b62;text-underline-offset:4px;font-weight:600}
+nav a{color:#a5e6dd}
+main{padding-block:42px}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.04em}
+h2{font-size:23px;line-height:1.23;letter-spacing:-.02em}
+h3{font-size:17px}p{color:#425d6d;max-width:75ch}
+small{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#006b62;font-weight:750}
+section,article{background:white;border:1px solid #d5e1e4;border-radius:14px;padding:24px}
+section{margin:24px 0}
+#waiting{background:#e0f4ef;border-color:#bcdfd9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+article p:last-child,section p:last-child{margin:0}
+footer{display:flex;flex-wrap:wrap;gap:18px;margin-top:26px;font-size:14px}
+select{padding:10px;border:1px solid #b3c7cf;border-radius:7px;background:white;color:inherit;font:inherit;max-width:100%}
+label{display:inline-grid;gap:4px;margin:0 10px 12px 0;font-weight:600;max-width:100%}
+#chart{margin:18px 0 28px}
+.pair{margin:15px 0}.bar{display:grid;grid-template-columns:55px 1fr 70px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;gap:10px}
+.bar span{text-align:left}.bar i{background:#00786b;height:11px;border-radius:2px}.bar:last-child i{background:#597394}
+.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #dce7e9}th:first-child{text-align:left}
+#headline{font-size:19px;font-weight:600;color:#006b62}
+@media(max-width:600px){main,nav{padding-inline:16px}nav{font-size:14px}main{padding-block:26px}section,article{padding:17px}}
+</style>
+<header><nav><strong>NYC Subway Demand</strong><a href="../dashboard/">← Forecast map</a></nav></header>
+<main>
+<small>Model evaluation</small>
+<h1>Forecast performance</h1>
+<p>How closely do forecasts match actual station entries? We compare XGBoost (R6) with the historical average for the same station, weekday and hour.</p>
+<strong id="cutoff"></strong>
+<section id="waiting" hidden>
+<h2>Waiting for observed entries</h2>
+<p>Our first forecast covers December 28, 2026. The MTA publishes ridership with a delay. Results appear after a refresh matches published entries to a forecast made before that day.</p>
+<p>There are no matched observations yet. We can’t tell which model performs better.</p>
+</section>
+<section id="results" hidden>
+<h2>Network results</h2><p id="headline"></p>
+<label>Breakdown<select id="group"></select></label>
+<label>Compare<select id="metric"><option value="2">Mean absolute error</option><option value="5">Weighted absolute percentage error</option></select></label>
+<p id="note"></p>
+<div id="chart" aria-live="polite"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Detailed metrics">
+<table><thead><tr><th>Group</th><th>Matches</th><th>R6 MAE</th><th>Mean MAE</th><th>MAE reduction</th><th>R6 WAPE</th><th>Mean WAPE</th><th>90% coverage</th><th>Width</th></tr></thead><tbody></tbody></table>
+</div></section>
+<h2>Reading the results</h2>
+<div class="grid">
+<article><h3>Which forecasts count?</h3><p>We take the newest forecast issued before each target day. Both models are scored on the same station-hours. Missing observations and unsupported predictions are excluded.</p><p>The baseline averages up to 52 matching weeks. The target is station entries, not crowding inside trains.</p></article>
+<article><h3>How large are the errors?</h3><p>MAE is the average absolute miss in entries per station-hour. WAPE divides all absolute misses by total observed entries. Lower is better for both.</p><p>A positive MAE reduction favors R6. A dash means the denominator was zero.</p></article>
+<article><h3>How reliable is the range?</h3><p>If the 90% prediction intervals are well calibrated, about 9 in 10 observed counts should fall inside them over many forecasts.</p><p>Width is the average gap between the bounds in entries. A wider range can cover more outcomes while being less precise.</p></article>
+</div>
+<section><h2>Data and updates</h2><p>Forecasts refresh on Mondays and Thursdays. Evaluation uses issues from the last 112 days. Results can change as the window moves or the MTA revises observations. Weekly results can include partial weeks.</p>
+<a href="https://github.com/zhou-ray/mta-congestion/blob/main/results/network/performance.md">View the scoring report ↗</a></section>
+<footer><a href="../dashboard/">Forecast map</a><a href="https://github.com/zhou-ray/mta-congestion/releases">Forecast archives</a><a href="https://github.com/zhou-ray/mta-congestion/actions/workflows/monitor.yml">System health</a><a href="https://github.com/zhou-ray/mta-congestion/blob/main/scripts/prospective.py">Scoring code</a></footer>
+<noscript>Enable JavaScript for the interactive results or use the scoring report above.</noscript>
+</main>
+<script>
+const report=__REPORT__;
+const $=s=>document.querySelector(s);
+$('#cutoff').textContent='MTA data through '+report.cutoff+' · '+report.count+' matched forecast '+(report.count===1?'issue':'issues');
+if(!report.count) $('#waiting').hidden=false;
+else {
+  $('#results').hidden=false;
+  const group=$('#group'),metric=$('#metric'),network=report.groups['Latest forecast'][0];
+  $('#headline').textContent='Average miss per station-hour across '+network[1]+' matches — R6 '+network[2]+' entries, historical mean '+network[3]+'.';
+  for(const name of Object.keys(report.groups)) group.add(new Option(name,name));
+  function draw(){
+    const rows=report.groups[group.value],k=Number(metric.value);
+    const peak=Math.max(0,...rows.flatMap(row=>row.slice(k,k+2).map(v=>parseFloat(v)||0)));
+    $('#note').textContent=(group.value==='Lead days'?'All forecasts count here, so one station-hour can appear multiple times. Day 1 is tomorrow relative to issuance. Longer leads mature later. ':'')+'Shorter bars mean smaller errors'+(k===2?' in entries.':'.');
+    $('#chart').replaceChildren();
+    $('tbody').replaceChildren();
+    for(const row of rows){
+      const pair=document.createElement('div');
+      pair.className='pair';pair.textContent=row[0];
+      for(let j=0;j<2;j++){
+        const bar=document.createElement('div'),name=document.createElement('span'),fill=document.createElement('i');
+        bar.className='bar';name.textContent=j?'Mean':'R6';
+        fill.style.width=(peak?100*(parseFloat(row[k+j])||0)/peak:0)+'%';
+        bar.append(name,fill,row[k+j]);pair.append(bar);
+      }
+      $('#chart').append(pair);
+      const tr=$('tbody').insertRow();
+      row.forEach((v,i)=>{const cell=document.createElement(i?'td':'th');cell.textContent=v;tr.append(cell)});
+    }
+  }
+  group.onchange=metric.onchange=draw;draw();
+}
+</script>
+</html>

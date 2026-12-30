@@ -4,7 +4,7 @@
 
 [Public releases](https://github.com/zhou-ray/mta-congestion/releases) separate the fitted model and forecast history from Git. Each issue-YYYY-MM-DD ZIP contains manifest.json, forecast.npz and 90 daily grids. Load the NPZ with NumPy using allow_pickle=False. Inspect dates and ids alongside values. The field order is in the manifest. When observations are available, scores.zip on the new release reports results for recent issues. Compare errors on matching observed rows.
 
-The workflow reuses the checksummed map and client assets in model-r6. Update the template and checksum when shipping client changes. After deployment and live checks, cleanup keeps the newest three dashboard-input releases. Model and issue releases are retained. Only the release pointer is committed for each dashboard refresh.
+The workflow reuses the checksummed map and libraries in model-r6. Client files come from the current checkout. The [performance page](https://zhou-ray.github.io/mta-congestion/performance/) is generated during Pages assembly from performance.md. After deployment and live checks, cleanup keeps the newest three dashboard-input releases. Model and issue releases are retained. Only the release pointer is committed for each dashboard refresh.
 
 ## First issue
 

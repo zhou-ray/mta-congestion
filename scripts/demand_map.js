@@ -119,7 +119,7 @@ function startForecast(){
       <button id="next" aria-label="Next hour">›</button>
       </div>
       <div id="layers"></div>
-      <small id="source"></small>
+      <small id="source"><span id="issueDate"></span></small>
     </div>`);
   el('map').insertAdjacentHTML('afterend','<div id="legend"></div>');
   el('search').insertAdjacentHTML('beforebegin','<div id="context" role="status"></div>');
@@ -178,6 +178,7 @@ function startForecast(){
   hour.value=view.hour;
   let rows=null,request=0,layer=view.layer,failed=false;
   if(issue.transport==='json'){
+    el('source').insertAdjacentHTML('beforeend',' <a href="../performance/">Forecast performance</a>');
     const credits=el('credits');
     credits.hidden=false;
     const footer=document.createElement('p');
@@ -377,7 +378,7 @@ function startForecast(){
       spec.labels.map((l,i)=>'<span><i style="background:'+spec.colors[i]+'"></i>'+l+'</span>').join('')+
       '<span><i style="background:#566471;opacity:.38"></i>N/A</span>';
     const replay=date.value<today?'Historical replay · ':'';
-    el('source').textContent=replay+'New York time · Issued '+issue.issued.slice(0,10)+' · Data through '+issue.cutoff;
+    el('issueDate').textContent=replay+'New York time · Issued '+issue.issued.slice(0,10)+' · Data through '+issue.cutoff;
     el('previous').disabled=+hour.value===0;el('next').disabled=+hour.value===23;
     if(hourOnly){
       // An hour change leaves the search results, order and expanded groups intact.
