@@ -1,6 +1,6 @@
 # Prospective station entry performance
 
-MTA observations through **2026-12-16** · 0 issues with matches
+MTA observations through **2026-12-24** · 0 issues with matches
 
 Waiting for matching MTA observations. No accuracy estimate is available yet.
 
